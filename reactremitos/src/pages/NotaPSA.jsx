@@ -144,7 +144,7 @@ export default function NotaPSA() {
     lugar: 'Ciudad Autónoma de Buenos Aires',
     fecha: hoy,
     empresa: 'Aerolineas Argentinas',
-    actividades: 'Explotador Aerocomercial',
+    actividades: 'EXPLOTADOR DE AEROPUERTO',
     tipo: 'temporal',
     horaIngreso: '00:00',
     horaEgreso: '23:59',
