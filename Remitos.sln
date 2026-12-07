@@ -5,7 +5,7 @@ VisualStudioVersion = 18.5.11723.231 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Remitos.API", "Remitos.API\Remitos.API.csproj", "{3336E6E4-0AC8-44C2-9A43-0B63E6F330E2}"
 EndProject
-Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "reactremitos", "ReactRemitos\reactremitos.esproj", "{FD078C69-9E98-7E0C-B58C-E81D8A9A7707}"
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "reactremitos", "reactremitos\reactremitos.esproj", "{FD078C69-9E98-7E0C-B58C-E81D8A9A7707}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Aerotech.Domain", "Domain\Aerotech.Domain.csproj", "{F9525841-DCCA-4C2E-BA32-93D3E15325F1}"
 EndProject
