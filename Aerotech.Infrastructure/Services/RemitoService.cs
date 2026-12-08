@@ -76,6 +76,8 @@ namespace Aerotech.Infrastructure.Services
             if (remitoExistente == null)
                 throw new InvalidOperationException($"No se encontró el remito con ID {remito.Id}");
 
+            await using var transaccion = await _context.Database.BeginTransactionAsync();
+
             if (remitoExistente.Numero != remito.Numero ||
                 remitoExistente.Fecha != remito.Fecha ||
                 remitoExistente.Destino != remito.Destino)
@@ -175,6 +177,8 @@ namespace Aerotech.Infrastructure.Services
 
             if (itemsParaAuditarInsert.Any())
                 await _context.SaveChangesAsync();
+
+            await transaccion.CommitAsync();
         }
 
         public async Task EliminarAsync(int id, string usuario)

@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Save, AlertCircle, Scan } from 'lucide-react';
 import { apiGet, apiPost, getToken } from '../../utils/api';
 import ScannerModal from '../ScannerModal';
+import { avisoFormulario, mensajeErrorGuardado } from '../../utils/avisosFormulario';
+import { validarNota } from '../../utils/validacionDocumentos';
 
-const STORAGE_KEY = 'notaEntradaDraft';
-
-const CrearNotaEntrada = () => {
+const CrearNotaEntrada = ({ hangares = false }) => {
+  const prefijo = hangares ? "/hangares" : "";
+  const STORAGE_KEY = hangares ? "notaEntradaDraft_hangares" : "notaEntradaDraft";
   const navigate = useNavigate();
   // Referencias para el auto-focus
   const serialInputRefs = useRef([]);
@@ -51,7 +53,6 @@ const CrearNotaEntrada = () => {
   const [tecnicos, setTecnicos] = useState([]);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
 
   // Estado del escáner
   const [scannerConfig, setScannerConfig] = useState({ isOpen: false, itemIndex: null, field: null });
@@ -168,81 +169,29 @@ const CrearNotaEntrada = () => {
     }
   };
 
-  const validarFormulario = () => {
-    const newErrors = {};
-    if (!nota.fecha) newErrors.fecha = 'La fecha es obligatoria';
-    if (!nota.dirigidaA?.trim()) newErrors.dirigidaA = 'El campo "Dirigido A" es obligatorio';
-    if (!nota.tecnico?.trim()) newErrors.tecnico = 'El campo Técnico es obligatorio';
-    if (!nota.autorizanteId) newErrors.autorizante = 'No se pudo identificar al usuario logueado';
-
-    let itemsValidos = false;
-    items.forEach((item, i) => {
-      const unidad = item.unidad?.toString().trim();
-      const equipo = item.equipo?.trim();
-      const serial = item.serial?.trim();
-      const usuario = item.usuario?.trim();
-      const sd = item.sd?.trim();
-
-      if (!unidad || unidad === '0') newErrors[`items[${i}].unidad`] = 'Requerido';
-      if (!equipo) newErrors[`items[${i}].equipo`] = 'Requerido';
-      if (!serial) newErrors[`items[${i}].serial`] = 'Requerido';
-      if (!usuario) newErrors[`items[${i}].usuario`] = 'Requerido';
-      if (!sd) newErrors[`items[${i}].sd`] = 'Requerido';
-      
-      if (unidad && unidad !== '0' && equipo && serial && usuario && sd) {
-        itemsValidos = true;
-      }
-    });
-    
-    if (!itemsValidos) newErrors.items = 'Debe completar todos los campos (Unidad, Equipo, Serial, Usuario, SD) de al menos un ítem.';
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
   const guardarNota = async () => {
-    if (!validarFormulario()) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (loading) return;
+    const { documento, errores } = validarNota(nota, items);
+    setErrors(errores);
+    if (Object.keys(errores).length) {
+      await avisoFormulario('warning', 'Revisá la nota', errores.items || errores.autorizante || 'Completá los campos marcados antes de guardar.');
       return;
     }
+
     setLoading(true);
-    setErrors({});
-    setSuccessMessage('');
-    
     try {
-      const itemsValidos = items
-        .filter(i => i.equipo?.trim() && i.serial?.trim() && i.usuario?.trim() && i.sd?.trim() && i.unidad?.toString().trim() && i.unidad?.toString().trim() !== '0')
-        .map(i => ({ 
-          ...i, 
-          unidad: i.unidad.toString().trim(), 
-          equipo: i.equipo.trim(), 
-          serial: i.serial.trim(), 
-          usuario: i.usuario.trim(), 
-          sd: i.sd.trim() 
-        }));
-
-      const notaCompleta = { 
-        ...nota, 
-        autorizanteId: nota.autorizanteId,
-        items: itemsValidos 
-      };
-
-      const notaCreada = await apiPost('/api/NotasEntrada', notaCompleta); 
-      
+      const notaCreada = await apiPost(`/api${prefijo}/NotasEntrada`, documento);
       localStorage.removeItem(STORAGE_KEY);
-      setSuccessMessage(`Nota de entrada creada con ${itemsValidos.length} ítem(s) (#${notaCreada.id})`);
-      
-      setTimeout(() => navigate(`/entradas/vernotaentrada/${notaCreada.id}`), 1500);
-
-    } catch (e) {
-      console.error('Error al guardar:', e);
-      setErrors({ general: e.message || 'Error al guardar la nota. Intente nuevamente.' });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } finally { 
-      setLoading(false); 
+      await avisoFormulario('success', 'Nota guardada', 'La nota de entrada se creó correctamente.');
+      navigate(`${prefijo}/entradas/vernotaentrada/${notaCreada.id}`);
+    } catch (error) {
+      const mensaje = mensajeErrorGuardado(error, 'No se pudo guardar la nota. Volvé a intentarlo.');
+      setErrors({ general: mensaje });
+      await avisoFormulario('error', 'Error al guardar', mensaje);
+    } finally {
+      setLoading(false);
     }
   };
-
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 font-inter">
       <style>{`
@@ -262,11 +211,10 @@ const CrearNotaEntrada = () => {
         />
       )}
 
-      <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-6 border-b pb-2">Crear Nota de Entrada</h2>
+      <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-6 border-b pb-2">{hangares ? "Crear Nota de Entrada Hangares" : "Crear Nota de Entrada"}</h2>
 
       <div className="bg-white rounded-xl shadow-lg p-4 md:p-8 mb-6">
         {errors.general && <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded mb-4 flex items-start"><AlertCircle className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" />{errors.general}</div>}
-        {successMessage && <div className="bg-green-50 border-l-4 border-green-500 text-green-700 px-4 py-3 rounded mb-4">{successMessage}</div>}
         {errors.autorizante && <div className="bg-yellow-50 border-l-4 border-yellow-500 text-yellow-700 px-4 py-3 rounded mb-4 flex items-start"><AlertCircle className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" />{errors.autorizante}</div>}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">

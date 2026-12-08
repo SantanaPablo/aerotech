@@ -1,3 +1,4 @@
+import { env } from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import svgr from 'vite-plugin-svgr'
@@ -39,7 +40,7 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/api-remitos': { target: 'http://10.35.144.252:5003', changeOrigin: true, rewrite: (path) => path.replace(/^\/api-remitos/, '') },
+      '/api-remitos': { target: env.AEROTECH_API_TARGET || 'http://127.0.0.1:5003', changeOrigin: true, rewrite: (path) => path.replace(/^\/api-remitos/, '') },
       '/monitor-impresoras': { target: 'http://10.35.144.252:8443', changeOrigin: true, rewrite: (path) => path.replace(/^\/monitor-impresoras/, '') },
       '/api-nagios': { target: 'http://10.35.144.252:5500', changeOrigin: true, rewrite: (path) => path.replace(/^\/api-nagios/, '') },
       '/api-switch': { target: 'http://10.35.144.252:5063', changeOrigin: true, rewrite: (path) => path.replace(/^\/api-switch/, '') },

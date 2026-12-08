@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Printer, Pencil } from "lucide-react";
-import { apiGet } from "../../utils/api";
+import { apiGet, hasRol } from "../../utils/api";
 
-const VerRemito = () => {
+const VerRemito = ({ hangares = false }) => {
+  const prefijo = hangares ? "/hangares" : "";
   const { id } = useParams();
   const [remito, setRemito] = useState(null);
   const [items, setItems] = useState([]);
@@ -11,7 +12,7 @@ const VerRemito = () => {
   useEffect(() => {
     const fetchRemito = async () => {
       try {
-        const data = await apiGet(`/api/Remitos/${id}`);
+        const data = await apiGet(`/api${prefijo}/Remitos/${id}`);
         setRemito(data);
         setItems(data.items || []);
       } catch (err) {
@@ -40,18 +41,18 @@ const VerRemito = () => {
             <Printer size={18} /> Imprimir
           </button>
 
-          <Link
-            to={`/remitos/editarremito/${remito.id}`}
+          {hasRol("Admin") && (<Link
+            to={`${prefijo}/remitos/editarremito/${remito.id}`}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md transition"
           >
             <Pencil size={18} /> Editar
-          </Link>
-          <Link
-    to={`/remitos/etiquetas/${remito.id}`}
+          </Link>)}
+          {hasRol("Admin") && (<Link
+    to={`${prefijo}/remitos/etiquetas/${remito.id}`}
     className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-md transition font-medium"
   >
     Generar Etiquetas
-  </Link>
+  </Link>)}
         </div>
 
         {/* CONTENEDOR DE ENCABEZADO Y DATOS */}

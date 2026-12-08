@@ -3,11 +3,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Aerotech.Application.Interfaces;
 
+using Remitos.API.Data;
+
 namespace Remitos.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Admin, Tecnico")]
+    [Route(DocumentosSector.RutaHangares)]
+    [Authorize(Policy = DocumentosSector.Consultar)]
     public class ItemEntradasController : ControllerBase
     {
         private readonly IItemEntradaService _service;
@@ -16,13 +19,11 @@ namespace Remitos.API.Controllers
         {
             _service = service;
         }
-        [Authorize(Roles = "Admin, Tecnico")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ItemEntrada>>> Get()
         {
             return await _service.ObtenerTodosAsync();
         }
-        [Authorize(Roles = "Admin, Tecnico")]
         [HttpGet("{id}")]
         public async Task<ActionResult<ItemEntrada>> Get(int id)
         {
@@ -30,7 +31,6 @@ namespace Remitos.API.Controllers
             if (item == null) return NotFound();
             return item;
         }
-        [Authorize(Roles = "Admin, Tecnico")]
         [HttpGet("por-notaentrada/{notaId}")]
         public async Task<ActionResult<IEnumerable<ItemEntrada>>> GetPorNotaEntrada(int notaId)
         {

@@ -9,16 +9,17 @@ import {
   CalendarDays,
   MapPin,
   AlertCircle,
-  CheckCircle2,
   Scan
 } from "lucide-react";
 import { apiGet, apiPost } from "../../utils/api";
 import { saveDraft, loadDraft, clearDraft } from "../../utils/draftStorage";
 import ScannerModal from "../ScannerModal";
+import { avisoFormulario, mensajeErrorGuardado } from "../../utils/avisosFormulario";
+import { validarRemito } from "../../utils/validacionDocumentos";
 
-const STORAGE_KEY = "remitoDraft";
-
-const CrearRemito = () => {
+const CrearRemito = ({ hangares = false }) => {
+  const prefijo = hangares ? "/hangares" : "";
+  const STORAGE_KEY = hangares ? "remitoDraft_hangares" : "remitoDraft";
   const navigate = useNavigate();
   // Referencias para auto-focus
   const serialRefs = useRef([]);
@@ -47,7 +48,7 @@ const CrearRemito = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [successMessage, setSuccessMessage] = useState("");
+  const [errores, setErrores] = useState({});
 
   // Estado del escáner
   const [scannerConfig, setScannerConfig] = useState({ isOpen: false, itemIndex: null, field: null });
@@ -55,7 +56,7 @@ const CrearRemito = () => {
   useEffect(() => {
     const fetchUltimoNumero = async () => {
       try {
-        const data = await apiGet("/api/Remitos");
+        const data = await apiGet(`/api${prefijo}/Remitos`);
         if (Array.isArray(data) && data.length > 0) {
           const numeros = data
             .map((r) => parseInt(r.numero))
@@ -150,31 +151,30 @@ const CrearRemito = () => {
   };
 
   const handleSubmit = async () => {
-    if (!remito.destino || !remito.fecha || remito.items.length === 0) {
-      alert("Por favor, complete todos los campos requeridos y agregue al menos un ítem.");
+    if (loading) return;
+    const { documento, errores } = validarRemito(remito);
+    setErrores(errores);
+    setError(null);
+
+    if (Object.keys(errores).length) {
+      await avisoFormulario("warning", "Revisá el remito", errores.items || "Completá los campos marcados antes de guardar.");
       return;
     }
 
     setLoading(true);
-    setError(null);
-    setSuccessMessage("");
-
     try {
-      const nuevoRemito = await apiPost("/api/Remitos", remito);
+      const nuevoRemito = await apiPost(`/api${prefijo}/Remitos`, documento);
       clearDraft(STORAGE_KEY);
-      setSuccessMessage(`Remito #${nuevoRemito.id} creado correctamente ✅`);
-
-      setTimeout(() => {
-        navigate(`/remitos/verremito/${nuevoRemito.id}`);
-      }, 1500);
+      await avisoFormulario("success", "Remito guardado", "El remito se creó correctamente.");
+      navigate(`${prefijo}/remitos/verremito/${nuevoRemito.id}`);
     } catch (err) {
-      console.error(err);
-      setError(err.message || "Error al guardar el remito. Intente nuevamente.");
+      const mensaje = mensajeErrorGuardado(err, "No se pudo guardar el remito. Volvé a intentarlo.");
+      setError(mensaje);
+      await avisoFormulario("error", "Error al guardar", mensaje);
     } finally {
       setLoading(false);
     }
   };
-
   return (
     <div className="p-6 sm:p-10 bg-gray-50 min-h-screen font-inter">
       <style>{`
@@ -196,7 +196,7 @@ const CrearRemito = () => {
 
       <div className="bg-white shadow-xl rounded-xl p-8 border border-gray-100 max-w-7xl mx-auto">
         <h2 className="text-3xl font-bold text-gray-800 flex items-center mb-6">
-          <FileText className="w-8 h-8 mr-3 text-blue-600" /> Crear Remito
+          <FileText className="w-8 h-8 mr-3 text-blue-600" /> {hangares ? "Crear Remito Hangares" : "Crear Remito"}
         </h2>
 
         {error && (
@@ -205,31 +205,28 @@ const CrearRemito = () => {
             {error}
           </div>
         )}
-        {successMessage && (
-          <div className="bg-green-50 border-l-4 border-green-500 text-green-700 px-4 py-3 rounded mb-4 flex items-start">
-            <CheckCircle2 className="w-5 h-5 mr-2 mt-0.5" />
-            {successMessage}
-          </div>
-        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
           <div>
             <label className="font-semibold flex items-center text-gray-700 mb-1">
               <FileText className="w-4 h-4 mr-2 text-blue-500" /> Número
             </label>
-            <input type="text" name="numero" className="w-full border-gray-300 rounded-lg shadow-sm" value={remito.numero} onChange={handleChange} required />
+            <input type="text" name="numero" aria-invalid={Boolean(errores.numero)} className="w-full border-gray-300 rounded-lg shadow-sm aria-[invalid=true]:border-red-600" value={remito.numero} onChange={handleChange} required />
+            {errores.numero && <p className="mt-1 text-sm text-red-700">{errores.numero}</p>}
           </div>
           <div>
             <label className="font-semibold flex items-center text-gray-700 mb-1">
               <CalendarDays className="w-4 h-4 mr-2 text-blue-500" /> Fecha
             </label>
-            <input type="date" name="fecha" className="w-full border-gray-300 rounded-lg shadow-sm" value={remito.fecha} onChange={handleChange} required />
+            <input type="date" name="fecha" aria-invalid={Boolean(errores.fecha)} className="w-full border-gray-300 rounded-lg shadow-sm aria-[invalid=true]:border-red-600" value={remito.fecha} onChange={handleChange} required />
+            {errores.fecha && <p className="mt-1 text-sm text-red-700">{errores.fecha}</p>}
           </div>
           <div>
             <label className="font-semibold flex items-center text-gray-700 mb-1">
               <MapPin className="w-4 h-4 mr-2 text-blue-500" /> Destino
             </label>
-            <input type="text" name="destino" className="w-full border-gray-300 rounded-lg shadow-sm" value={remito.destino} onChange={handleChange} required />
+            <input type="text" name="destino" aria-invalid={Boolean(errores.destino)} className="w-full border-gray-300 rounded-lg shadow-sm aria-[invalid=true]:border-red-600" value={remito.destino} onChange={handleChange} required />
+            {errores.destino && <p className="mt-1 text-sm text-red-700">{errores.destino}</p>}
           </div>
         </div>
 
@@ -255,6 +252,7 @@ const CrearRemito = () => {
           <div className="text-center">Acciones</div>
         </div>
 
+        {errores.items && <p className="mb-3 text-sm text-red-700">{errores.items}</p>}
         {remito.items.map((item, i) => (
           <div key={i} className="grid grid-cols-8 gap-3 mb-2 border-b pb-2 items-center">
             
@@ -265,9 +263,9 @@ const CrearRemito = () => {
               <input
                 type="text"
                 placeholder="Descripción"
-                value={item.descripcion}
+                aria-invalid={Boolean(errores["items[" + i + "].descripcion"])} value={item.descripcion}
                 onChange={(e) => handleItemChange(i, "descripcion", e.target.value)}
-                className="w-full focus:outline-none px-2 py-2 bg-transparent text-sm"
+                className="w-full focus:outline-none px-2 py-2 bg-transparent text-sm aria-[invalid=true]:bg-red-50"
               />
               <button
                 type="button"
@@ -288,7 +286,7 @@ const CrearRemito = () => {
                 ref={(el) => (serialRefs.current[i] = el)}
                 onChange={(e) => handleItemChange(i, "serial", e.target.value)}
                 onKeyDown={(e) => handleKeyPress(e, i)}
-                className="w-full focus:outline-none px-2 py-2 bg-transparent text-sm"
+                className="w-full focus:outline-none px-2 py-2 bg-transparent text-sm aria-[invalid=true]:bg-red-50"
               />
               <button
                 type="button"
@@ -309,13 +307,21 @@ const CrearRemito = () => {
               className="border-gray-300 rounded"
             />
             
-            <input type="number" placeholder="Cantidad" value={item.cantidad} onChange={(e) => handleItemChange(i, "cantidad", e.target.value)} className="border-gray-300 rounded text-center" />
+            <input type="number" min="1" step="1" aria-invalid={Boolean(errores["items[" + i + "].cantidad"])} placeholder="Cantidad" value={item.cantidad} onChange={(e) => handleItemChange(i, "cantidad", e.target.value)} className="border-gray-300 rounded text-center aria-[invalid=true]:border-red-600" />
             <input type="text" placeholder="Detalle" value={item.detalle} onChange={(e) => handleItemChange(i, "detalle", e.target.value)} className="border-gray-300 rounded" />
             <input type="text" placeholder="Recibido por" value={item.recibido_por} onChange={(e) => handleItemChange(i, "recibido_por", e.target.value)} className="border-gray-300 rounded" />
             
             <button type="button" onClick={() => removeItem(i)} className="text-red-600 hover:text-red-800 flex justify-center">
               <Trash2 className="w-5 h-5" />
             </button>
+            {["descripcion", "cantidad", "serial", "usuario", "recibido_por"].some(campo => errores["items[" + i + "]." + campo]) && (
+              <p className="col-span-8 text-sm text-red-700">
+                {Object.entries({ descripcion: "Descripción", cantidad: "Cantidad", serial: "Serial", usuario: "Usuario", recibido_por: "Recibido por" })
+                  .filter(([campo]) => errores["items[" + i + "]." + campo])
+                  .map(([campo, etiqueta]) => etiqueta + ": " + errores["items[" + i + "]." + campo])
+                  .join(" · ")}
+              </p>
+            )}
           </div>
         ))}
 

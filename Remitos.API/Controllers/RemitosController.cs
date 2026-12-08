@@ -6,11 +6,14 @@ using Aerotech.Application.DTOs;
 using Aerotech.Application.Interfaces;
 using Aerotech.Application.Mappings;
 
+using Remitos.API.Data;
+
 namespace Remitos.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Admin, Tecnico")]
+    [Route(DocumentosSector.RutaHangares)]
+    [Authorize(Policy = DocumentosSector.Consultar)]
     public class RemitosController : ControllerBase
     {
         private readonly IRemitoService _service;
@@ -29,7 +32,6 @@ namespace Remitos.API.Controllers
                 username = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             return username ?? "SISTEMA";
         }
-        [Authorize(Roles = "Admin, Tecnico")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<RemitoDto>>> Get()
         {
@@ -37,7 +39,6 @@ namespace Remitos.API.Controllers
             var remitosDto = remitos.Select(r => r.ToDto()).ToList();
             return Ok(remitosDto);
         }
-        [Authorize(Roles = "Admin, Tecnico")]
         [HttpGet("{id}")]
         public async Task<ActionResult<RemitoDto>> Get(int id)
         {
@@ -47,13 +48,44 @@ namespace Remitos.API.Controllers
 
             return Ok(remito.ToDto());
         }
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = DocumentosSector.CrearRemito)]
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] RemitoDto remitoDto)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+            if (string.IsNullOrWhiteSpace(remitoDto.Numero) || remitoDto.Numero.Trim().Length > 50)
+                ModelState.AddModelError("numero", "Ingresá un número de remito de hasta 50 caracteres.");
+            if (string.IsNullOrWhiteSpace(remitoDto.Destino) || remitoDto.Destino.Trim().Length > 100)
+                ModelState.AddModelError("destino", "Ingresá un destino de hasta 100 caracteres.");
+            if (remitoDto.Fecha == default)
+                ModelState.AddModelError("fecha", "Ingresá una fecha válida.");
+            if (remitoDto.Items is not { Count: > 0 } items)
+            {
+                ModelState.AddModelError("items", "Agregá al menos un ítem.");
+                return ValidationProblem(ModelState);
+            }
 
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (string.IsNullOrWhiteSpace(item?.Descripcion))
+                    ModelState.AddModelError($"items[{i}].descripcion", $"Completá la descripción del ítem {i + 1}.");
+                if (item?.Cantidad is not > 0)
+                    ModelState.AddModelError($"items[{i}].cantidad", $"Ingresá una cantidad entera mayor que cero en el ítem {i + 1}.");
+            }
+
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            remitoDto.Numero = remitoDto.Numero.Trim();
+            remitoDto.Destino = remitoDto.Destino.Trim();
+            foreach (var item in items)
+            {
+                item.Descripcion = item.Descripcion?.Trim();
+                item.Serial = item.Serial?.Trim();
+                item.Usuario = item.Usuario?.Trim();
+                item.Detalle = item.Detalle?.Trim();
+                item.RecibidoPor = item.RecibidoPor?.Trim();
+            }
             var usuario = ObtenerUsuarioActual();
             var remito = remitoDto.ToEntity();
 

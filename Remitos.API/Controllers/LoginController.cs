@@ -27,7 +27,8 @@ namespace Remitos.API.Controllers
             var user = await _context.Usuarios
                 .Include(u => u.Rol)
                 .FirstOrDefaultAsync(u => u.Legajo == request.Legajo
-                                       && u.Contrasena == request.Contrasena);
+                                       && u.Contrasena == request.Contrasena
+                                       && u.Rol.Nombre != "Historico");
 
             if (user == null)
                 return Unauthorized("Usuario o contraseña incorrectos");

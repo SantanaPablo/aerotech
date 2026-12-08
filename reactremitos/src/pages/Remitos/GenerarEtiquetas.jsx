@@ -3,7 +3,8 @@ import { useParams, Link } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { apiGet } from "../../utils/api";
 
-const GenerarEtiquetas = () => {
+const GenerarEtiquetas = ({ hangares = false }) => {
+  const prefijo = hangares ? "/hangares" : "";
   const { id } = useParams();
   const [remito, setRemito] = useState(null);
   const [items, setItems] = useState([]);
@@ -12,7 +13,7 @@ const GenerarEtiquetas = () => {
   useEffect(() => {
     const fetchRemito = async () => {
       try {
-        const data = await apiGet(`/api/Remitos/${id}`);
+        const data = await apiGet(`/api${prefijo}/Remitos/${id}`);
         setRemito(data);
         setItems(data.items || []);
       } catch (err) {
@@ -104,13 +105,13 @@ const GenerarEtiquetas = () => {
         <div className="no-print max-w-5xl mx-auto mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-wrap justify-between items-center gap-4">
           <div className="flex items-center gap-4">
             <Link
-              to={`/remitos/verremito/${id}`}
+              to={`${prefijo}/remitos/verremito/${id}`}
               className="text-gray-500 hover:text-gray-800 font-medium transition-colors"
             >
               &larr; Volver
             </Link>
             <div>
-              <h1 className="text-xl font-bold text-gray-800">Generar Etiquetas</h1>
+              <h1 className="text-xl font-bold text-gray-800">{hangares ? "Generar Etiquetas Hangares" : "Generar Etiquetas"}</h1>
               <p className="text-xs text-gray-500">Remito #{remito.numero}</p>
             </div>
           </div>

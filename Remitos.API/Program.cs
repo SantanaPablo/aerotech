@@ -7,6 +7,7 @@ using Aerotech.Infrastructure.Persistence;
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Remitos.API.Data;
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseWindowsService();
 
@@ -34,9 +35,10 @@ builder.Services.AddSwaggerGen();
 
 // Base de datos
 var connectionString = builder.Configuration.GetConnectionString("MySqlConnection");
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
-);
+var databaseVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(connectionString, databaseVersion.Value));
+builder.Services.AddDbContext<HangaresDbContext>(options => options.UseMySql(connectionString, databaseVersion.Value));
+builder.Services.AddHttpContextAccessor();
 
 // JWT
 var secretKey = builder.Configuration["Jwt:Key"]
@@ -55,16 +57,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(DocumentosSector.Consultar, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(ctx => ctx.Resource is HttpContext http && DocumentosSector.PuedeConsultar(http, ctx.User)));
+    options.AddPolicy(DocumentosSector.CrearNota, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(ctx => ctx.Resource is HttpContext http && DocumentosSector.PuedeCrear(http, ctx.User, admiteTecnico: true)));
+    options.AddPolicy(DocumentosSector.CrearRemito, policy => policy.RequireAuthenticatedUser()
+        .RequireAssertion(ctx => ctx.Resource is HttpContext http && DocumentosSector.PuedeCrear(http, ctx.User, admiteTecnico: false)));
+});
 
 // Servicios de aplicación
-builder.Services.AddScoped<IAuditoriaService, AuditoriaService>();
-builder.Services.AddScoped<IRemitoService, RemitoService>();
-builder.Services.AddScoped<IItemRemitoService, ItemRemitoService>();
-builder.Services.AddScoped<INotaSalidaService, NotaSalidaService>();
-builder.Services.AddScoped<IItemSalidaService, ItemSalidaService>();
-builder.Services.AddScoped<INotaEntradaService, NotaEntradaService>();
-builder.Services.AddScoped<IItemEntradaService, ItemEntradaService>();
+AgregarServicioDocumental<IAuditoriaService, AuditoriaService>(builder.Services);
+AgregarServicioDocumental<IRemitoService, RemitoService>(builder.Services);
+AgregarServicioDocumental<IItemRemitoService, ItemRemitoService>(builder.Services);
+AgregarServicioDocumental<INotaSalidaService, NotaSalidaService>(builder.Services);
+AgregarServicioDocumental<IItemSalidaService, ItemSalidaService>(builder.Services);
+AgregarServicioDocumental<INotaEntradaService, NotaEntradaService>(builder.Services);
+AgregarServicioDocumental<IItemEntradaService, ItemEntradaService>(builder.Services);
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 
 var app = builder.Build();
@@ -86,3 +96,17 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+static void AgregarServicioDocumental<TServicio, TImplementacion>(IServiceCollection services)
+    where TServicio : class
+    where TImplementacion : class, TServicio
+{
+    services.AddScoped<TServicio>(provider =>
+    {
+        var http = provider.GetRequiredService<IHttpContextAccessor>().HttpContext;
+        AppDbContext db = DocumentosSector.EsHangares(http)
+            ? provider.GetRequiredService<HangaresDbContext>()
+            : provider.GetRequiredService<AppDbContext>();
+        return ActivatorUtilities.CreateInstance<TImplementacion>(provider, db);
+    });
+}

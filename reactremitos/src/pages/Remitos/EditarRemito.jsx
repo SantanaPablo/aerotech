@@ -9,9 +9,10 @@ import {
   CalendarDays,
   MapPin,
   AlertCircle,
-  CheckCircle2,
 } from "lucide-react";
 import { apiGet, apiPut } from "../../utils/api";
+import { avisoFormulario, mensajeErrorGuardado } from "../../utils/avisosFormulario";
+import { validarRemito } from "../../utils/validacionDocumentos";
 import {
   saveDraft,
   loadDraftRaw,
@@ -23,17 +24,18 @@ import {
 
 const REFETCH_AFTER_MS = 8 * 60 * 60 * 1000;
 
-const EditarRemito = () => {
-  const { id } = useParams();
+const EditarRemito = ({ id, hangares }) => {
+  const prefijo = hangares ? "/hangares" : "";
   const navigate = useNavigate();
   const serialRefs = useRef([]);
-  const STORAGE_KEY = `remitoEditDraft_${id}`;
+  const claveRemito = hangares ? `hangares_${id}` : id;
+  const STORAGE_KEY = `remitoEditDraft_${claveRemito}`;
 
   const [remito, setRemito] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const [successMessage, setSuccessMessage] = useState("");
+  const [errores, setErrores] = useState({});
 
   const lastFetchRef = useRef(null);
 
@@ -61,7 +63,7 @@ const EditarRemito = () => {
   const fetchRemito = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const data = await apiGet(`/api/Remitos/${id}`);
+      const data = await apiGet(`/api${prefijo}/Remitos/${id}`);
 
       if (!data.items || data.items.length === 0) {
         data.items = [{
@@ -76,7 +78,7 @@ const EditarRemito = () => {
       }
 
       const raw = loadDraftRaw(STORAGE_KEY);
-      const lastSaved = getLastSaved(id);
+      const lastSaved = getLastSaved(claveRemito);
       const draftAge = raw ? Date.now() - raw.savedAt : Infinity;
 
       const draftIsRecent = raw && draftAge <= DRAFT_TTL_MS;
@@ -184,34 +186,35 @@ const EditarRemito = () => {
   };
 
   const handleSubmit = async () => {
-    if (!remito.destino || !remito.fecha || remito.items.length === 0) {
-      alert("Por favor, complete todos los campos requeridos y agregue al menos un ítem.");
+    if (saving) return;
+
+    const { documento, errores: nuevosErrores } = validarRemito({
+      ...remito,
+      fecha: remito.fecha?.split("T")[0] ?? "",
+    });
+    setErrores(nuevosErrores);
+    setError(null);
+
+    if (Object.keys(nuevosErrores).length) {
+      await avisoFormulario("warning", "Revisá el remito", nuevosErrores.items || "Completá los campos marcados antes de guardar.");
       return;
     }
 
     setSaving(true);
-    setError(null);
-    setSuccessMessage("");
-
     try {
-      await apiPut(`/api/Remitos/${id}`, remito);
-      // Marcar el momento exacto del guardado exitoso
-      markLastSaved(id);
+      await apiPut(`/api${prefijo}/Remitos/${id}`, documento);
+      markLastSaved(claveRemito);
       clearDraft(STORAGE_KEY);
-      setSuccessMessage("Remito actualizado correctamente ✅");
-
-      setTimeout(() => {
-        navigate(`/remitos/verremito/${id}`);
-      }, 1500);
+      await avisoFormulario("success", "Remito actualizado", "Los cambios se guardaron correctamente.");
+      navigate(`${prefijo}/remitos/verremito/${id}`);
     } catch (err) {
-      console.error(err);
-      setError(err.message || "Error al guardar el remito. Intente nuevamente.");
+      const mensaje = mensajeErrorGuardado(err, "No se pudo actualizar el remito. Volvé a intentarlo.");
+      setError(mensaje);
+      await avisoFormulario("error", "Error al guardar", mensaje);
     } finally {
       setSaving(false);
     }
   };
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="p-10 text-center text-gray-600">
@@ -238,19 +241,13 @@ const EditarRemito = () => {
 
       <div className="bg-white shadow-xl rounded-xl p-8 border border-gray-100 max-w-7xl mx-auto">
         <h2 className="text-3xl font-bold text-gray-800 flex items-center mb-6">
-          <FileText className="w-8 h-8 mr-3 text-blue-600" /> Editar Remito #{remito.numero}
+          <FileText className="w-8 h-8 mr-3 text-blue-600" /> {hangares ? "Editar Remito Hangares" : "Editar Remito"} #{remito.numero}
         </h2>
 
         {error && (
           <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded mb-4 flex items-start">
             <AlertCircle className="w-5 h-5 mr-2 mt-0.5" />
             {error}
-          </div>
-        )}
-        {successMessage && (
-          <div className="bg-green-50 border-l-4 border-green-500 text-green-700 px-4 py-3 rounded mb-4 flex items-start">
-            <CheckCircle2 className="w-5 h-5 mr-2 mt-0.5" />
-            {successMessage}
           </div>
         )}
 
@@ -262,11 +259,13 @@ const EditarRemito = () => {
             <input
               type="text"
               name="numero"
-              className="w-full border-gray-300 rounded-lg shadow-sm"
+              aria-invalid={Boolean(errores.numero)}
+              className="w-full border-gray-300 rounded-lg shadow-sm aria-[invalid=true]:border-red-600"
               value={remito.numero}
               onChange={handleChange}
               required
             />
+            {errores.numero && <p className="mt-1 text-sm text-red-700">{errores.numero}</p>}
           </div>
 
           <div>
@@ -276,11 +275,13 @@ const EditarRemito = () => {
             <input
               type="date"
               name="fecha"
-              className="w-full border-gray-300 rounded-lg shadow-sm"
+              aria-invalid={Boolean(errores.fecha)}
+              className="w-full border-gray-300 rounded-lg shadow-sm aria-[invalid=true]:border-red-600"
               value={remito.fecha?.split("T")[0] || ""}
               onChange={handleChange}
               required
             />
+            {errores.fecha && <p className="mt-1 text-sm text-red-700">{errores.fecha}</p>}
           </div>
 
           <div>
@@ -290,11 +291,13 @@ const EditarRemito = () => {
             <input
               type="text"
               name="destino"
-              className="w-full border-gray-300 rounded-lg shadow-sm"
+              aria-invalid={Boolean(errores.destino)}
+              className="w-full border-gray-300 rounded-lg shadow-sm aria-[invalid=true]:border-red-600"
               value={remito.destino}
               onChange={handleChange}
               required
             />
+            {errores.destino && <p className="mt-1 text-sm text-red-700">{errores.destino}</p>}
           </div>
         </div>
 
@@ -320,6 +323,7 @@ const EditarRemito = () => {
           <div className="text-center">Acciones</div>
         </div>
 
+        {errores.items && <p className="mb-3 text-sm text-red-700">{errores.items}</p>}
         {remito.items.map((item, i) => (
           <div key={i} className="grid grid-cols-8 gap-3 mb-2 border-b pb-2 items-center">
             <input
@@ -332,31 +336,35 @@ const EditarRemito = () => {
               type="text"
               placeholder="Descripción"
               value={item.descripcion}
+              aria-invalid={Boolean(errores["items[" + i + "].descripcion"])}
               onChange={(e) => handleItemChange(i, "descripcion", e.target.value)}
-              className="border-gray-300 rounded"
+              className="border-gray-300 rounded aria-[invalid=true]:border-red-600"
             />
             <input
               type="text"
               placeholder="Serial"
               value={item.serial}
+              aria-invalid={Boolean(errores["items[" + i + "].serial"])}
               ref={(el) => (serialRefs.current[i] = el)}
               onChange={(e) => handleItemChange(i, "serial", e.target.value)}
               onKeyDown={(e) => handleKeyPress(e, i)}
-              className="border-gray-300 rounded"
+              className="border-gray-300 rounded aria-[invalid=true]:border-red-600"
             />
             <input
               type="text"
               placeholder="Usuario"
               value={item.usuario}
+              aria-invalid={Boolean(errores["items[" + i + "].usuario"])}
               onChange={(e) => handleItemChange(i, "usuario", e.target.value)}
-              className="border-gray-300 rounded"
+              className="border-gray-300 rounded aria-[invalid=true]:border-red-600"
             />
             <input
               type="number"
               placeholder="Cantidad"
               value={item.cantidad}
+              aria-invalid={Boolean(errores["items[" + i + "].cantidad"])}
               onChange={(e) => handleItemChange(i, "cantidad", e.target.value)}
-              className="border-gray-300 rounded text-center"
+              className="border-gray-300 rounded text-center aria-[invalid=true]:border-red-600"
             />
             <input
               type="text"
@@ -369,8 +377,9 @@ const EditarRemito = () => {
               type="text"
               placeholder="Recibido por"
               value={item.recibido_por}
+              aria-invalid={Boolean(errores["items[" + i + "].recibido_por"])}
               onChange={(e) => handleItemChange(i, "recibido_por", e.target.value)}
-              className="border-gray-300 rounded"
+              className="border-gray-300 rounded aria-[invalid=true]:border-red-600"
             />
             <button
               type="button"
@@ -379,6 +388,11 @@ const EditarRemito = () => {
             >
               <Trash2 className="w-5 h-5" />
             </button>
+            {Object.entries(errores).filter(([clave]) => clave.startsWith("items[" + i + "].")).map(([clave, mensaje]) => (
+              <p key={clave} className="col-span-8 text-sm text-red-700">
+                {{ descripcion: "Descripción", cantidad: "Cantidad", serial: "Serial", usuario: "Usuario", recibido_por: "Recibido por" }[clave.split(".")[1]]}: {mensaje}
+              </p>
+            ))}
           </div>
         ))}
 
@@ -401,4 +415,8 @@ const EditarRemito = () => {
   );
 };
 
-export default EditarRemito;
+export default function EditarRemitoPorSector({ hangares = false }) {
+  const { id } = useParams();
+  const clave = (hangares ? "hangares_" : "general_") + id;
+  return <EditarRemito key={clave} id={id} hangares={hangares} />;
+}

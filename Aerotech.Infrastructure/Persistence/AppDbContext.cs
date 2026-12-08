@@ -7,6 +7,8 @@ namespace Aerotech.Infrastructure.Persistence {
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options) { }
 
+        protected AppDbContext(DbContextOptions options) : base(options) { }
+
         public DbSet<Remito> Remitos { get; set; }
         public DbSet<ItemRemito> ItemsRemito { get; set; }
 

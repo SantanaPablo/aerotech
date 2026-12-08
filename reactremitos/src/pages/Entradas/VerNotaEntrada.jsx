@@ -3,10 +3,10 @@ import { useParams } from 'react-router-dom';
 import { Printer, FileText, Loader2, User, AlertTriangle, Calendar, Send, Settings, CheckCircle2 } from 'lucide-react';
 import { apiGet, apiPatch, hasRol } from '../../utils/api';
 
-const fetchNotaById = async (id) => {
+const fetchNotaById = async (id, prefijo) => {
   try {
-    const nota = await apiGet(`/api/NotasEntrada/${id}`);
-    const items = await apiGet(`/api/ItemEntradas/por-notaentrada/${id}`);
+    const nota = await apiGet(`/api${prefijo}/NotasEntrada/${id}`);
+    const items = await apiGet(`/api${prefijo}/ItemEntradas/por-notaentrada/${id}`);
 
     return {
       ...nota,
@@ -20,7 +20,8 @@ const fetchNotaById = async (id) => {
   }
 };
 
-const VerNotaEntrada = ({ usuario }) => {
+const VerNotaEntrada = ({ usuario, hangares = false }) => {
+  const prefijo = hangares ? "/hangares" : "";
     const { id } = useParams();
     const notaId = id;
 
@@ -42,7 +43,7 @@ const VerNotaEntrada = ({ usuario }) => {
         setError(null);
 
         try {
-            const data = await fetchNotaById(notaId);
+            const data = await fetchNotaById(notaId, prefijo);
             setNotaData(data);
         } catch (err) {
             console.error("Error al cargar datos:", err);
@@ -55,12 +56,12 @@ const VerNotaEntrada = ({ usuario }) => {
 
     useEffect(() => {
         loadData();
-    }, [notaId]);
+    }, [notaId, prefijo]);
 
     const handleAprobar = async () => {
         setAprobando(true);
         try {
-            await apiPatch(`/api/NotasEntrada/${notaId}/aprobar`);
+            await apiPatch(`/api${prefijo}/NotasEntrada/${notaId}/aprobar`);
             await loadData();
         } catch (err) {
             console.error("Error al aprobar:", err);

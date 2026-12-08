@@ -4,11 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using Aerotech.Application.Interfaces;
 
+using Remitos.API.Data;
+
 namespace Remitos.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Admin, Tecnico")]
+    [Route(DocumentosSector.RutaHangares)]
+    [Authorize(Policy = DocumentosSector.Consultar)]
     public class NotasEntradaController : ControllerBase
     {
         private readonly INotaEntradaService _service;
@@ -58,9 +61,39 @@ namespace Remitos.API.Controllers
             return Ok(nota);
         }
 
+        [Authorize(Policy = DocumentosSector.CrearNota)]
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] NotaEntrada nota)
         {
+            if (nota.Fecha == default)
+                ModelState.AddModelError("fecha", "Ingresá una fecha válida.");
+            if (nota.Items is not { Count: > 0 } items)
+            {
+                ModelState.AddModelError("items", "Agregá al menos un ítem.");
+                return ValidationProblem(ModelState);
+            }
+
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (!int.TryParse(items[i]?.Unidad, out var unidad) || unidad <= 0)
+                    ModelState.AddModelError($"items[{i}].unidad", $"Ingresá una unidad entera mayor que cero en el ítem {i + 1}.");
+            }
+
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            nota.DirigidaA = nota.DirigidaA.Trim();
+            nota.Tecnico = nota.Tecnico.Trim();
+            foreach (var item in items)
+            {
+                item.Unidad = item.Unidad?.Trim();
+                item.Equipo = item.Equipo?.Trim();
+                item.Serial = item.Serial?.Trim();
+                item.Usuario = item.Usuario?.Trim();
+                item.SD = item.SD?.Trim();
+            }
+            nota.AutorizanteId = ObtenerUsuarioId();
+            nota.Autorizante = null;
             if (EsAdmin())
             {
                 if (!nota.Recibido)
