@@ -10,8 +10,8 @@ const operaciones = [
   { titulo: "Entradas", ruta: "/entradas", icono: ArrowDownToLine, imagen: "entradas.png", roles: operativos },
   { titulo: "Salidas", ruta: "/salidas", icono: ArrowUpFromLine, imagen: "salidas.png", roles: operativos },
   { titulo: "Remitos", ruta: "/remitos", icono: FileText, imagen: "remitos.png", roles: operativos },
-  { titulo: "Pendientes", ruta: "/pendientes", icono: ClipboardCheck, roles: ["Admin"] },
-  { titulo: "Hangares", ruta: "/hangares", icono: Warehouse, roles: ["Admin", "Hangares"] },
+  { titulo: "Pendientes", ruta: "/pendientes", icono: ClipboardCheck, roles: operativos },
+  { titulo: "Hangares", ruta: "/hangares", icono: Warehouse, roles: operativos },
 ];
 const herramientas = [
   { titulo: "Notas PSA", detalle: "Autorizaciones y formularios", ruta: "/notaPSA", icono: ScanLine, imagen: "notasPSA.png", roles: operativos },

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User, Lock, Eye, EyeOff, CheckCircle, AlertCircle, Key } from 'lucide-react';
-import { getToken, apiGet, apiPut } from '../utils/api';
+import { getToken, apiPut } from '../utils/api';
 
 const Perfil = () => {
   const [usuario, setUsuario] = useState({
@@ -31,7 +31,7 @@ const Perfil = () => {
 
     try {
       const payloadBase64 = token.split('.')[1];
-      const payload = JSON.parse(atob(payloadBase64));
+      const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 
       const usuarioId = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
       const nombre = payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'];
@@ -99,9 +99,7 @@ const Perfil = () => {
 
   try {
     await apiPut(`/api/Usuarios/${usuario.id}`, {
-      id: usuario.id,
-      nombre: usuario.nombre,
-      legajo: usuario.legajo,
+      contrasenaActual: cambioContrasena.contrasenaActual,
       contrasena: cambioContrasena.nuevaContrasena
     });
 

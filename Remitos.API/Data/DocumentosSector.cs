@@ -13,11 +13,11 @@ internal static class DocumentosSector
         string.Equals(context?.Request.RouteValues["sector"] as string, "hangares", StringComparison.OrdinalIgnoreCase);
 
     public static bool PuedeConsultar(HttpContext context, ClaimsPrincipal usuario) =>
-        usuario.IsInRole("Admin") || usuario.IsInRole("Hangares") ||
-        (!EsHangares(context) && usuario.IsInRole("Tecnico"));
+        usuario.IsInRole("Admin") || usuario.IsInRole("Hangares") || usuario.IsInRole("Tecnico");
+
+    public static bool PuedeAprobar(HttpContext context, ClaimsPrincipal usuario) =>
+        usuario.IsInRole("Admin") || (EsHangares(context) && usuario.IsInRole("Hangares"));
 
     public static bool PuedeCrear(HttpContext context, ClaimsPrincipal usuario, bool admiteTecnico) =>
-        usuario.IsInRole("Admin") || (EsHangares(context)
-            ? usuario.IsInRole("Hangares")
-            : admiteTecnico && usuario.IsInRole("Tecnico"));
+        admiteTecnico ? PuedeConsultar(context, usuario) : PuedeAprobar(context, usuario);
 }

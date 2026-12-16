@@ -27,36 +27,21 @@ namespace Remitos.API.Controllers
             return int.TryParse(claim, out var id) ? id : 0;
         }
 
-        private bool EsAdmin() => User.IsInRole("Admin");
-
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<ActionResult<IEnumerable<NotaEntrada>>> Get()
         {
             var todas = await _service.ObtenerTodosAsync();
 
-            if (EsAdmin())
-                return Ok(todas);
-
-            var userId = ObtenerUsuarioId();
-            var filtradas = todas
-                .Where(n => n.Recibido || n.AutorizanteId == userId)
-                .ToList();
-
-            return Ok(filtradas);
+            return Ok(todas);
         }
 
         [HttpGet("{id}")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<ActionResult<NotaEntrada>> Get(int id)
         {
             var nota = await _service.ObtenerPorIdAsync(id);
             if (nota == null) return NotFound();
-
-            if (!EsAdmin())
-            {
-                var userId = ObtenerUsuarioId();
-                if (!nota.Recibido && nota.AutorizanteId != userId)
-                    return Forbid();
-            }
 
             return Ok(nota);
         }
@@ -94,15 +79,7 @@ namespace Remitos.API.Controllers
             }
             nota.AutorizanteId = ObtenerUsuarioId();
             nota.Autorizante = null;
-            if (EsAdmin())
-            {
-                if (!nota.Recibido)
-                    nota.Recibido = true;
-            }
-            else
-            {
-                nota.Recibido = false;
-            }
+            nota.Recibido = DocumentosSector.PuedeAprobar(HttpContext, User);
 
             await _service.CrearAsync(nota);
             return CreatedAtAction(nameof(Get), new { id = nota.Id }, nota);
@@ -117,18 +94,11 @@ namespace Remitos.API.Controllers
             return NoContent();
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpPatch("{id}/aprobar")]
         public async Task<IActionResult> Aprobar(int id)
         {
-            var nota = await _service.ObtenerPorIdAsync(id);
-            if (nota == null) return NotFound();
-
-            nota.Recibido = true;
-            nota.AutorizanteId = ObtenerUsuarioId();
-
-            await _service.ActualizarAsync(nota);
-            return NoContent();
+            if (!DocumentosSector.PuedeAprobar(HttpContext, User)) return Forbid();
+            return await _service.AprobarAsync(id, ObtenerUsuarioId()) ? NoContent() : NotFound();
         }
 
         [Authorize(Roles = "Admin")]

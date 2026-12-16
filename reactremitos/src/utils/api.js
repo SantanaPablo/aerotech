@@ -91,7 +91,21 @@ export const apiFetch = async (endpoint, options = {}) => {
   }
 };
 
-export const apiGet = (endpoint) => apiFetch(endpoint, { method: "GET" });
+function normalizarNota(nota) {
+  const valor = nota.recibido ?? nota.Recibido;
+  if (![true, false, 1, 0, "1", "0"].includes(valor)) {
+    return { ...nota, recibido: null };
+  }
+  return { ...nota, recibido: valor === true || valor === 1 || valor === "1" };
+}
+
+export const apiGet = async (endpoint) => {
+  if (!/^\/api\/(?:hangares\/)?Notas(?:Entrada|Salida)(?:\/\d+)?$/i.test(endpoint))
+    return apiFetch(endpoint, { method: "GET" });
+
+  const datos = await apiFetch(endpoint, { method: "GET", cache: "no-store" });
+  return Array.isArray(datos) ? datos.map(normalizarNota) : normalizarNota(datos);
+};
 export const apiPost = (endpoint, data) => apiFetch(endpoint, { method: "POST", body: JSON.stringify(data) });
 export const apiPut = (endpoint, data) => apiFetch(endpoint, { method: "PUT", body: JSON.stringify(data) });
 export const apiDelete = (endpoint) => apiFetch(endpoint, { method: "DELETE" });

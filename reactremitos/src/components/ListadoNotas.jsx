@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowDownToLine, ArrowUpFromLine, Check, ChevronLeft, ChevronRight, Clock, Eye, Plus, Search,
+  ArrowDownToLine, ArrowUpFromLine, Check, ChevronLeft, ChevronRight, Clock, Eye, Plus, RefreshCw, Search,
 } from "lucide-react";
 import { apiGet, apiPatch, hasRol } from "../utils/api";
 
@@ -9,7 +9,7 @@ const TAMANO_PAGINA = 10;
 const FILTROS_INICIALES = { texto: "", estado: "", tipoNota: "", desde: "", hasta: "" };
 const campo = "h-10 min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-200";
 const botonPagina = "grid h-9 w-9 place-items-center rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40";
-const estaAprobada = (nota) => Boolean(nota.recibido ?? nota.Recibido);
+const estaAprobada = (nota) => nota.recibido;
 const claveNota = (nota) => nota.tipo + "-" + nota.id;
 const nombreAutorizante = (nota) => typeof nota.autorizante === "string" ? nota.autorizante : nota.autorizante?.nombre;
 
@@ -19,6 +19,7 @@ function fechaVisible(fecha) {
 }
 
 function EstadoNota({ aprobada }) {
+  if (aprobada == null) return <span>Estado no informado</span>;
   const Icono = aprobada ? Check : Clock;
 
   return (
@@ -28,13 +29,13 @@ function EstadoNota({ aprobada }) {
   );
 }
 
-function AccionesNota({ nota, enlace, esAdmin, aprobando, aprobar }) {
+function AccionesNota({ nota, enlace, puedeAprobar, aprobando, aprobar }) {
   return (
     <div className="inline-flex w-max items-center gap-2 whitespace-nowrap">
       <Link to={enlace} aria-label={"Ver nota " + nota.id} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-50 px-3 text-sm font-semibold text-sky-800 hover:bg-sky-100">
         <Eye size={16} aria-hidden="true" /> Ver
       </Link>
-      {esAdmin && !estaAprobada(nota) && (
+      {puedeAprobar && estaAprobada(nota) === false && (
         <button
           type="button"
           aria-label={"Aprobar nota " + nota.id}
@@ -53,7 +54,7 @@ async function cargarNotas(prefijo, tipo) {
   if (tipo) return (await apiGet("/api" + prefijo + "/Notas" + tipo) ?? []).map((nota) => ({ ...nota, tipo }));
 
   const grupos = await Promise.all(["Entrada", "Salida"].map((tipoNota) => cargarNotas(prefijo, tipoNota)));
-  return grupos.flat().filter((nota) => !estaAprobada(nota));
+  return grupos.flat().filter((nota) => estaAprobada(nota) === false);
 }
 
 export default function ListadoNotas({ tipo, usuario, hangares }) {
@@ -66,8 +67,8 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
   const prefijo = hangares ? "/hangares" : "";
   const ruta = prefijo + "/" + seccion.toLowerCase();
   const IconoTitulo = pendientes ? Clock : (esEntrada ? ArrowDownToLine : ArrowUpFromLine);
-  const esAdmin = hasRol("Admin") || usuario?.rol === "Admin";
-  const puedeCrear = !pendientes && (hangares || hasRol("Admin", "Tecnico"));
+  const puedeAprobar = hasRol("Admin") || (hangares && hasRol("Hangares"));
+  const puedeCrear = !pendientes && hasRol("Admin", "Tecnico", "Hangares");
 
   const [consulta, setConsulta] = useState(null);
   const [intento, setIntento] = useState(0);
@@ -77,12 +78,27 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
   const [aviso, setAviso] = useState(null);
 
   useEffect(() => {
+    if (aprobando !== null) return;
+
     let vigente = true;
     cargarNotas(prefijo, tipo)
       .then((datos) => { if (vigente) setConsulta({ datos }); })
       .catch(() => { if (vigente) setConsulta({ error: true }); });
     return () => { vigente = false; };
-  }, [prefijo, tipo, intento]);
+  }, [prefijo, tipo, intento, aprobando]);
+
+  useEffect(() => {
+    function actualizarAlVolver() {
+      if (document.visibilityState === "visible") setIntento((anterior) => anterior + 1);
+    }
+
+    window.addEventListener("focus", actualizarAlVolver);
+    document.addEventListener("visibilitychange", actualizarAlVolver);
+    return () => {
+      window.removeEventListener("focus", actualizarAlVolver);
+      document.removeEventListener("visibilitychange", actualizarAlVolver);
+    };
+  }, []);
 
   const texto = filtros.texto.trim().toLocaleLowerCase("es-AR");
   const filtrosActivos = Boolean(texto || filtros.estado || filtros.tipoNota || filtros.desde || filtros.hasta);
@@ -92,7 +108,7 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
     const coincide = (valor) => String(valor ?? "").toLocaleLowerCase("es-AR").includes(texto);
     return (consulta?.datos ?? []).filter((nota) => {
       const fecha = (nota.fecha ?? "").slice(0, 10);
-      const estado = estaAprobada(nota) ? "aprobada" : "pendiente";
+      const estado = nota.recibido == null ? "desconocido" : estaAprobada(nota) ? "aprobada" : "pendiente";
       return (!filtros.estado || filtros.estado === estado)
         && (!filtros.tipoNota || filtros.tipoNota === nota.tipo)
         && (!filtros.desde || fecha >= filtros.desde)
@@ -118,6 +134,8 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
   const verNota = (nota) => prefijo + "/" + nota.tipo.toLowerCase() + "s/vernota" + nota.tipo.toLowerCase() + "/" + nota.id;
 
   async function aprobar(notaElegida) {
+    if (aprobando !== null) return;
+
     const clave = claveNota(notaElegida);
     setAprobando(clave);
     setAviso(null);
@@ -133,18 +151,11 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
       datos: pendientes ? actual.datos.filter((nota) => claveNota(nota) !== clave) : actual.datos.map((nota) => claveNota(nota) === clave ? {
         ...nota,
         recibido: true,
-        autorizante: usuario?.nombre ? { nombre: usuario.nombre } : null,
       } : nota),
     }));
 
-    try {
-      setConsulta({ datos: await cargarNotas(prefijo, tipo) });
-      setAviso({ texto: "Nota aprobada." });
-    } catch {
-      setAviso({ texto: "Nota aprobada. No se pudo actualizar el listado completo." });
-    } finally {
-      setAprobando(null);
-    }
+    setAviso({ texto: "Nota aprobada." });
+    setAprobando(null);
   }
 
   return (
@@ -156,6 +167,16 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
           </span>
           <h1 id="titulo-notas" className="text-3xl font-semibold tracking-tight text-slate-900">{titulo}</h1>
         </div>
+        {pendientes && (
+          <button
+            type="button"
+            disabled={aprobando !== null}
+            onClick={() => setIntento((anterior) => anterior + 1)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RefreshCw size={17} aria-hidden="true" /> Actualizar
+          </button>
+        )}
         {puedeCrear && (
           <Link to={ruta + "/crearnota" + tipo.toLowerCase()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-900">
             <Plus size={18} aria-hidden="true" /> Nueva nota de {tipo.toLowerCase()}
@@ -231,7 +252,7 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
                       <dt className="text-slate-500">Técnico</dt><dd className="break-words">{nota.tecnico || "—"}</dd>
                       <dt className="text-slate-500">Autorizante</dt><dd className="break-words">{nombreAutorizante(nota) || "—"}</dd>
                     </dl>
-                    <AccionesNota nota={nota} enlace={verNota(nota)} esAdmin={esAdmin} aprobando={aprobando} aprobar={aprobar} />
+                    <AccionesNota nota={nota} enlace={verNota(nota)} puedeAprobar={puedeAprobar} aprobando={aprobando} aprobar={aprobar} />
                   </li>
                 ))}
               </ul>
@@ -254,7 +275,7 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
                         <td className="px-3 py-3">{nombreAutorizante(nota) || "—"}</td>
                         {!pendientes && <td className="px-3 py-3"><EstadoNota aprobada={estaAprobada(nota)} /></td>}
                         <td className="w-px whitespace-nowrap py-3 pl-3 pr-5">
-                          <AccionesNota nota={nota} enlace={verNota(nota)} esAdmin={esAdmin} aprobando={aprobando} aprobar={aprobar} />
+                          <AccionesNota nota={nota} enlace={verNota(nota)} puedeAprobar={puedeAprobar} aprobando={aprobando} aprobar={aprobar} />
                         </td>
                       </tr>
                     ))}

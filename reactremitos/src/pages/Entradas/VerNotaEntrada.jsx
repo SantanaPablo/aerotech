@@ -30,7 +30,7 @@ const VerNotaEntrada = ({ usuario, hangares = false }) => {
     const [error, setError] = useState(null);
     const [aprobando, setAprobando] = useState(false);
 
-    const esAdmin = hasRol('Admin') || usuario?.rol === 'Admin';
+    const puedeAprobar = hasRol('Admin') || (hangares && hasRol('Hangares'));
 
     const loadData = async () => {
         if (!notaId) {
@@ -112,7 +112,7 @@ const VerNotaEntrada = ({ usuario, hangares = false }) => {
         SD: item.sd || item.SD,
     })) || [];
 
-    const estaAprobada = Boolean(notaData.recibido ?? notaData.Recibido);
+    const estaAprobada = notaData.recibido;
 
     return (
         <div className="print-content2 p-6 sm:p-10 bg-white rounded-xl border border-gray-100 relative">
@@ -126,7 +126,7 @@ const VerNotaEntrada = ({ usuario, hangares = false }) => {
                 </button>
 
                 {/* Botón de Aprobar (Solo Admin) */}
-                {esAdmin && !estaAprobada && (
+                {puedeAprobar && estaAprobada === false && (
                     <button
                         onClick={handleAprobar}
                         disabled={aprobando}
@@ -138,7 +138,7 @@ const VerNotaEntrada = ({ usuario, hangares = false }) => {
                 )}
 
                 {/* Estado Actual */}
-                {estaAprobada ? (
+                {estaAprobada == null ? <span>Estado no informado</span> : estaAprobada ? (
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold bg-green-100 text-green-800">
                         <i className="bi bi-check-circle-fill"></i> Aprobada
                     </span>

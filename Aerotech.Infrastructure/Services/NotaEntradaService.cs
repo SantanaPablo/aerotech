@@ -42,6 +42,17 @@ namespace Aerotech.Infrastructure.Services
             await _context.SaveChangesAsync();
         }
 
+        public async Task<bool> AprobarAsync(int id, int autorizanteId)
+        {
+            var notas = _context.NotasEntrada.Where(nota => nota.Id == id);
+            var actualizadas = await notas.Where(nota => !nota.Recibido)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(nota => nota.Recibido, true)
+                    .SetProperty(nota => nota.AutorizanteId, autorizanteId));
+
+            return actualizadas > 0 || await notas.AnyAsync();
+        }
+
         public async Task EliminarAsync(int id)
         {
             var nota = await _context.NotasEntrada.FindAsync(id);

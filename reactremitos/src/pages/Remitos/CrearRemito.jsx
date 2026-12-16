@@ -17,6 +17,21 @@ import ScannerModal from "../ScannerModal";
 import { avisoFormulario, mensajeErrorGuardado } from "../../utils/avisosFormulario";
 import { validarRemito } from "../../utils/validacionDocumentos";
 
+function siguienteNumeroRemito(remitos, hangares) {
+  const maximo = remitos.reduce((maximo, remito) => {
+    const numero = String(remito.numero ?? "").trim();
+    const correlativo = hangares
+      ? Number(numero.match(/^H(\d+)$/i)?.[1])
+      : Number.parseInt(numero, 10);
+
+    return Number.isSafeInteger(correlativo) ? Math.max(maximo, correlativo) : maximo;
+  }, 0);
+
+  return `${hangares ? "H" : ""}${maximo + 1}`;
+}
+
+const sinNumeroSugerido = (numero) => !numero?.trim() || numero === "-Infinity";
+
 const CrearRemito = ({ hangares = false }) => {
   const prefijo = hangares ? "/hangares" : "";
   const STORAGE_KEY = hangares ? "remitoDraft_hangares" : "remitoDraft";
@@ -54,28 +69,29 @@ const CrearRemito = ({ hangares = false }) => {
   const [scannerConfig, setScannerConfig] = useState({ isOpen: false, itemIndex: null, field: null });
 
   useEffect(() => {
+    let vigente = true;
+
+    const completarNumero = (numero) => {
+      if (!vigente) return;
+      setRemito((prev) => sinNumeroSugerido(prev.numero) ? { ...prev, numero } : prev);
+    };
+
     const fetchUltimoNumero = async () => {
       try {
         const data = await apiGet(`/api${prefijo}/Remitos`);
-        if (Array.isArray(data) && data.length > 0) {
-          const numeros = data
-            .map((r) => parseInt(r.numero))
-            .filter((n) => !isNaN(n));
-          const max = Math.max(...numeros);
-          setRemito((prev) => ({ ...prev, numero: (max + 1).toString() }));
-        } else {
-          setRemito((prev) => ({ ...prev, numero: "1" }));
-        }
+        if (!Array.isArray(data)) throw new Error("El listado de remitos no es válido.");
+        completarNumero(siguienteNumeroRemito(data, hangares));
       } catch (error) {
         console.error("Error al obtener último número:", error);
-        setRemito((prev) => ({ ...prev, numero: "1" }));
+        if (!hangares) completarNumero("1");
       }
     };
 
-    if (!loadDraft(STORAGE_KEY)) {
+    if (sinNumeroSugerido(loadDraft(STORAGE_KEY)?.numero)) {
       fetchUltimoNumero();
     }
-  }, []);
+    return () => { vigente = false; };
+  }, [STORAGE_KEY, hangares, prefijo]);
 
   useEffect(() => {
     saveDraft(STORAGE_KEY, remito);

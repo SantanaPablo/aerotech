@@ -1,4 +1,4 @@
-﻿using Aerotech.Domain;
+using Aerotech.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Aerotech.Application.Interfaces;
@@ -27,16 +27,18 @@ namespace Remitos.API.Controllers
             var user = await _context.Usuarios
                 .Include(u => u.Rol)
                 .FirstOrDefaultAsync(u => u.Legajo == request.Legajo
-                                       && u.Contrasena == request.Contrasena
+
                                        && u.Rol.Nombre != "Historico");
 
-            if (user == null)
+            if (user == null || string.IsNullOrWhiteSpace(request.Contrasena) ||
+                !string.Equals(user.Contrasena, request.Contrasena, StringComparison.Ordinal))
                 return Unauthorized("Usuario o contraseña incorrectos");
 
+            var rol = user.RolId == 4 ? "Hangares" : user.Rol.Nombre.Trim();
             var token = JwtHelper.GenerateJwtToken(
-                user.Id, user.Nombre, user.Legajo, user.Rol.Nombre, _config["Jwt:Key"]);
+                user.Id, user.Nombre, user.Legajo, rol, _config["Jwt:Key"]);
 
-            return Ok(new { token, rol = user.Rol.Nombre });
+            return Ok(new { token, rol });
         }
     }
 

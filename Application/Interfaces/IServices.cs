@@ -44,6 +44,7 @@ namespace Aerotech.Application.Interfaces {
         Task<NotaSalida> ObtenerPorIdAsync(int id);
         Task CrearAsync(NotaSalida nota);
         Task ActualizarAsync(NotaSalida nota);
+        Task<bool> AprobarAsync(int id, int autorizanteId);
         Task EliminarAsync(int id);
     }
 
@@ -63,6 +64,7 @@ namespace Aerotech.Application.Interfaces {
         Task<NotaEntrada> ObtenerPorIdAsync(int id);
         Task CrearAsync(NotaEntrada nota);
         Task ActualizarAsync(NotaEntrada nota);
+        Task<bool> AprobarAsync(int id, int autorizanteId);
         Task EliminarAsync(int id);
     }
 
