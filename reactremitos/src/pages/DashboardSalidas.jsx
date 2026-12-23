@@ -1,3 +1,4 @@
+import CabeceraPagina from '../components/CabeceraPagina';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiGet } from '../utils/api'; 
 import {
@@ -30,8 +31,8 @@ export default function DashboardSalidas({ token }) {
   const [loading, setLoading] = useState(true);
   
   const [busqueda, setBusqueda] = useState('');
-  const [fechaDesde, setFechaDesde] = useState('');
-  const [fechaHasta, setFechaHasta] = useState('');
+  const [fechaDesde] = useState('');
+  const [fechaHasta] = useState('');
 
   useEffect(() => {
     const fetchData = async () => {
@@ -136,25 +137,20 @@ export default function DashboardSalidas({ token }) {
   if (loading) return <div className="p-10 text-center text-gray-500">Cargando datos...</div>;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen space-y-6 animate-fade-in">
+    <div className="mx-auto max-w-7xl space-y-6">
       
       {/* HEADER */}
-      <div className="bg-white p-4 rounded shadow flex flex-col md:flex-row justify-between items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Panel de Salidas</h1>
-          <p className="text-sm text-gray-500">Control de equipos entregados</p>
-        </div>
-        
+      <CabeceraPagina titulo="Panel de salidas" descripcion="Equipos entregados">
         <div className="flex gap-2 w-full md:w-auto">
           <input
-            type="text"
-            placeholder="Buscar..."
-            className="border p-2 rounded outline-none w-full"
+            type="text" aria-label="Buscar equipos"
+            placeholder="Buscar equipos"
+            className="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus-visible:outline-sky-500"
             value={busqueda}
             onChange={e => setBusqueda(e.target.value)}
           />
         </div>
-      </div>
+      </CabeceraPagina>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded shadow border-l-4 border-blue-500">

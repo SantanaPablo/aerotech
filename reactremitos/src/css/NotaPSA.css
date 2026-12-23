@@ -29,6 +29,7 @@
 
 .psa-herramientas button,
 .psa-agregar-fila,
+.psa-acciones-tecnicos button,
 .psa-modal button {
   padding: 6px 12px;
   border-radius: 4px;
@@ -38,6 +39,25 @@
 }
 
 .psa-agregar-fila { display: block; margin: 2mm 0; }
+.psa-acciones-tecnicos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 3mm 0;
+}
+.psa-acciones-tecnicos button { min-height: 40px; font-size: 10pt; }
+.psa-quitar-objeto {
+  display: block;
+  width: 100%;
+  min-height: 20px;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-weight: bold;
+}
+.psa-quitar-objeto:hover { background: #fecaca; }
+.psa-avisos-impresion { text-align: left; white-space: pre-line; }
 .psa-modal {
   width: min(880px, calc(100vw - 32px));
   max-height: 85vh;
@@ -381,8 +401,9 @@ textarea.psa-campo { resize: vertical; }
   .psa-nota .psa-portada h1 { padding: 4.5pt !important; }
   .psa-nota .psa-titulo-seccion { padding: .7pt 4.5pt !important; margin: 8pt 0 1.4pt !important; }
   .psa-nota .psa-tabla :is(th, td) { padding: .8mm 1mm !important; }
-  .psa-nota .psa-primera-pagina .psa-titulo-seccion { margin-top: 6pt !important; }
+  .psa-nota .psa-primera-pagina .psa-titulo-seccion { margin-top: 4pt !important; }
   .psa-nota .psa-primera-pagina .psa-tabla :is(th, td) { padding-block: 1.5pt !important; }
+  .psa-nota .psa-primera-pagina .psa-datos:not(.psa-ubicacion) tr { height: 6mm; }
   .psa-nota .psa-ubicacion tr { height: auto; }
   .psa-nota .psa-ubicacion tr:nth-child(n+4) { height: 13pt; }
   .psa-nota .psa-modalidad { height: 47pt; }
@@ -391,6 +412,13 @@ textarea.psa-campo { resize: vertical; }
   .psa-nota .psa-declaracion ol,
   .psa-nota .psa-instruccion { margin: 1mm 0 !important; }
   .psa-nota :is(.psa-aviso, .psa-motivo, .psa-declaracion, .psa-sello) { padding: 3pt 4.5pt !important; }
+  .psa-nota .psa-motivo { break-inside: avoid; }
+  .psa-nota .psa-motivo .psa-valor {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
   .psa-nota .psa-destinatario > div { padding: 2pt 4.5pt !important; }
   .psa-nota .psa-reservado :is(h2, .psa-reservado-opciones) { padding: 2.8pt 3pt !important; }
   .psa-nota .psa-aviso ul,

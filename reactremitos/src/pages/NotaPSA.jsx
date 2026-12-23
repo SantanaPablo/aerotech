@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
+import Swal from 'sweetalert2';
 import '../css/NotaPSA.css';
 
 const FILAS = 10;
+const MAX_MOTIVO = 85;
 const CONTROL_ALTERNATIVO = 'CONTROL ALTERNATIVO';
 const CAMPOS_VIGENCIA = [
   ['desde', 'Fecha de inicio (Desde)', 'date'], ['hasta', 'Fecha de fin (Hasta)', 'date'],
   ['horaIngreso', 'Hora de ingreso', 'time'], ['horaEgreso', 'Hora de egreso', 'time'],
+];
+const CAMPOS_AVISO_IMPRESION = [
+  ['lugar', 'Lugar de la solicitud'],
+  ['fecha', 'Fecha de la solicitud'],
+  ['empresa', 'Razón social / Empresa'],
+  ['actividades', 'Detalle de actividades operativas'],
+  ...CAMPOS_VIGENCIA,
+  ['area', 'Área / Local específico'],
+  ['motivo', 'Motivo / Actividad a realizar'],
 ];
 const ROLES = ['Contratista', 'Subcontratista', 'Proveedor', 'Responsable de Tarea'];
 const SECTORES = ['Zona de Seguridad Restringida (ZSR)', 'Sector Estéril', 'Zona Pública'];
@@ -20,6 +31,7 @@ const CAMPOS_PERSONA = {
   nombre: 'Nombre y Apellido', dni: 'D.N.I.', empresa: 'Empresa', cargo: 'Función / Cargo',
   numeroPpa: 'N° PPA', vencimiento: 'Venc. PPA', telefono: 'Teléfono',
 };
+const CAMPOS_NOMINA = ['nombre', 'dni', 'empresa', 'cargo', 'numeroPpa', 'vencimiento'];
 const CAMPOS_OBJETO = [
   ['articulo', 'Artículo / Elemento'], ['marca', 'Marca'], ['serie', 'N° de Serie / Reg.'],
   ['cantidad', 'Cant.'], ['controlAlternativo', 'Ctrl. alt.'], ['observaciones', 'Observaciones'],
@@ -33,11 +45,12 @@ const COMPROMISOS = [
   'Retirar de inmediato del ámbito aeroportuario todo elemento sobrante no declarado oportunamente.',
 ];
 
-function Campo({ etiqueta, valor = '', cambiar, tipo = 'text', multilinea = false, impreso = valor }) {
+function Campo({ etiqueta, valor = '', cambiar, tipo = 'text', multilinea = false, impreso = valor, maxLength }) {
   const props = {
     className: 'psa-campo psa-no-print',
     'aria-label': etiqueta,
     value: valor,
+    maxLength,
     onChange: (event) => cambiar(event.target.value),
   };
 
@@ -115,6 +128,15 @@ function estadoVencimiento(fecha, hoy) {
 
 const CLASE_ESTADO = { Vencida: 'vencida', 'Por vencer': 'por-vencer', OK: 'vigente' };
 
+function vaciarFilaNomina({ filas, responsables }, indice) {
+  const siguientes = filas.map((persona, fila) => fila === indice ? null : persona);
+  const ultimaOcupada = siguientes.findLastIndex(Boolean);
+  return {
+    filas: siguientes.slice(0, Math.max(FILAS, ultimaOcupada + 1)),
+    responsables: Object.fromEntries(Object.entries(responsables).filter(([, fila]) => fila !== String(indice))),
+  };
+}
+
 function Modal({ titulo, cerrar, children }) {
   const dialogo = useRef(null);
   useEffect(() => { dialogo.current.showModal(); }, []);
@@ -150,9 +172,9 @@ export default function NotaPSA() {
     horaEgreso: '23:59',
     area: 'Sector espigón / Hangares / Cargas / Mantenimiento de linea',
     motivo: 'Uso diario para la administración de recursos, operatoria y proyecciones.',
-    aclaracion: 'Martin Rivera',
-    dniFirmante: '24.207.164',
-    cargoFirmante: 'Ad. RR.HH',
+    aclaracion: '',
+    dniFirmante: '',
+    cargoFirmante: '',
     rol: 'Responsable de Tarea',
     sector: 'Sector Estéril',
   });
@@ -162,18 +184,13 @@ export default function NotaPSA() {
     'Ingreso — ECO': true, 'Ingreso — Check Point': true,
     'Egreso — ECO': true, 'Egreso — Check Point': true,
   });
-  const [objetos, setObjetos] = useState(() => Array.from({ length: FILAS }, () => ({})));
-  const [nomina, setNomina] = useState([]);
-  const [responsables, setResponsables] = useState({});
-  const siguientePersonaManual = useRef(0);
-  const agregarPersona = () => {
-    const id = `manual-${++siguientePersonaManual.current}`;
-    setNomina((prev) => [...prev, { id, nombre: '' }]);
-  };
-  const personalCatalogo = nomina.filter(({ id }) => !String(id).startsWith('manual-'));
-  const personalManual = nomina.filter(({ id }) => String(id).startsWith('manual-'));
-  const filasVacias = Array(Math.max(0, FILAS - personalCatalogo.length)).fill(null);
-  const filasNomina = [...personalCatalogo, ...filasVacias, ...personalManual];
+  const [objetos, setObjetos] = useState(() => Array.from({ length: FILAS }, (_, id) => ({ id })));
+  const siguienteObjeto = useRef(FILAS);
+  const [{ filas: nomina, responsables }, setPersonal] = useState(() => ({
+    filas: Array(FILAS).fill(null),
+    responsables: {},
+  }));
+  const filasNomina = nomina.includes(null) ? nomina : [...nomina, null];
   const subinspector = (autoridades.subinspector || autoridades.subjefe || '').replace(/^SUB\.?\s*INSPECTOR\s*:?[\s-]*/i, '');
 
   useEffect(() => {
@@ -218,36 +235,39 @@ export default function NotaPSA() {
   );
 
   const alternarTecnico = (tecnico) => {
-    setNomina((prev) => {
-      if (prev.some(({ id }) => id === tecnico.id)) return prev.filter(({ id }) => id !== tecnico.id);
-      return [...prev, tecnico];
+    setPersonal((prev) => {
+      const seleccionado = prev.filas.findIndex((persona) => persona?.tecnicoId === tecnico.id);
+      if (seleccionado !== -1) return vaciarFilaNomina(prev, seleccionado);
+
+      const filas = [...prev.filas];
+      const vacia = filas.indexOf(null);
+      filas[vacia === -1 ? filas.length : vacia] = { ...tecnico, tecnicoId: tecnico.id };
+      return { ...prev, filas };
     });
   };
 
-  const cambiarPersona = (id, nombre, valor) => {
-    setNomina((prev) => prev.map((persona) => persona.id === id ? { ...persona, [nombre]: valor } : persona));
+  const cambiarPersona = (indice, nombre, valor) => {
+    setPersonal((prev) => {
+      const persona = { ...prev.filas[indice], [nombre]: valor };
+      if (CAMPOS_NOMINA.every((campo) => !String(persona[campo] ?? '').trim())) {
+        return vaciarFilaNomina(prev, indice);
+      }
+
+      const filas = [...prev.filas];
+      filas[indice] = persona;
+      return { ...prev, filas };
+    });
   };
 
-  const personaCampo = (persona, nombre, contexto) => persona && (
-    <Campo etiqueta={`${contexto} — ${CAMPOS_PERSONA[nombre]}`} valor={persona[nombre]?.toString()}
-      cambiar={(valor) => cambiarPersona(persona.id, nombre, valor)} />
+  const personaCampo = (indice, nombre, contexto) => (
+    <Campo etiqueta={`${contexto} - ${CAMPOS_PERSONA[nombre]}`} valor={nomina[indice]?.[nombre]?.toString()}
+      cambiar={(valor) => cambiarPersona(indice, nombre, valor)} />
   );
 
-  const cambiarObjeto = (indice, nombre, valor) => {
-    setObjetos((prev) => prev.map((objeto, fila) => {
-      if (fila !== indice) return objeto;
-      if (nombre !== 'controlAlternativo') return { ...objeto, [nombre]: valor };
-
-      const texto = objeto.observaciones || '';
-      const prefijo = `${CONTROL_ALTERNATIVO} — `;
-      let observaciones = texto;
-      if (valor && !texto.toUpperCase().includes(CONTROL_ALTERNATIVO)) {
-        observaciones = texto.trim() ? prefijo + texto : CONTROL_ALTERNATIVO;
-      }
-      if (!valor && texto === CONTROL_ALTERNATIVO) observaciones = '';
-      if (!valor && texto.startsWith(prefijo)) observaciones = texto.slice(prefijo.length);
-      return { ...objeto, controlAlternativo: valor, observaciones };
-    }));
+  const cambiarObjeto = (id, nombre, valor) => {
+    setObjetos((prev) => prev.map((objeto) =>
+      objeto.id === id ? { ...objeto, [nombre]: valor } : objeto,
+    ));
   };
 
   const total = objetos.reduce((suma, { cantidad }) => {
@@ -255,11 +275,39 @@ export default function NotaPSA() {
     return Number.isInteger(unidades) && unidades > 0 ? suma + unidades : suma;
   }, 0);
 
+  const avisosImpresion = CAMPOS_AVISO_IMPRESION
+    .filter(([nombre]) => !datos[nombre]?.trim())
+    .map(([, etiqueta]) => `Falta completar: ${etiqueta}.`);
+  if (datos.desde && datos.hasta && datos.desde > datos.hasta) {
+    avisosImpresion.push('La fecha de fin es anterior a la de inicio.');
+  }
+
+  const solicitarImpresion = async () => {
+    if (avisosImpresion.length === 0) {
+      window.print();
+      return;
+    }
+    let imprimir = false;
+    await Swal.fire({
+      icon: 'warning',
+      title: 'Revisá los datos antes de imprimir',
+      text: avisosImpresion.join('\n'),
+      customClass: { htmlContainer: 'psa-avisos-impresion' },
+      showCancelButton: true,
+      focusCancel: true,
+      confirmButtonText: 'Imprimir igual',
+      cancelButtonText: 'Volver al formulario',
+      confirmButtonColor: '#075985',
+      didClose: () => { if (imprimir) window.print(); },
+      preConfirm: () => { imprimir = true; },
+    });
+  };
+
   return (
     <div className="psa-nota">
-      <div className="psa-herramientas psa-no-print">
-        <button type="button" onClick={() => setModal('seleccion')}>Seleccionar técnicos</button>
-        <button type="button" onClick={() => window.print()}>Imprimir documento</button>
+      <div className="psa-herramientas at-barra-documento psa-no-print">
+        <h1 className="text-xl font-semibold">Notas PSA</h1>
+        <button className="at-accion" type="button" onClick={solicitarImpresion}>Imprimir documento</button>
         {errores.length > 0 && <p role="alert">No se pudo cargar {errores.join(' ni ')}.</p>}
 
       </div>
@@ -270,19 +318,12 @@ export default function NotaPSA() {
           {!cargando && tecnicos.length === 0 && <p>No hay técnicos disponibles.</p>}
           <div className="psa-lista-tecnicos">
             {tecnicos.map((tecnico) => {
-              const seleccionado = nomina.some(({ id }) => id === tecnico.id);
+              const seleccionado = nomina.some((persona) => persona?.tecnicoId === tecnico.id);
               const estado = estadoVencimiento(tecnico.vencimiento, hoy);
               return (
                 <label className="psa-tarjeta-tecnico" key={tecnico.id}>
                   <input type="checkbox" checked={seleccionado}
-                    onChange={() => {
-                      alternarTecnico(tecnico);
-                      if (seleccionado) {
-                        setResponsables((prev) => Object.fromEntries(
-                          Object.entries(prev).filter(([, id]) => id !== String(tecnico.id)),
-                        ));
-                      }
-                    }} />
+                    onChange={() => alternarTecnico(tecnico)} />
                   <div>
                     <strong>{tecnico.nombre}</strong>
                     <dl>
@@ -418,12 +459,13 @@ export default function NotaPSA() {
         <Titulo>4. MOTIVO / ACTIVIDAD A REALIZAR</Titulo>
         <div className="psa-motivo">
           <p>Descripción detallada de la tarea y finalidad operativa que justifica la necesidad del ingreso de los objetos:</p>
-          {campo('motivo', 'Motivo / Actividad a realizar', 'text', true)}
+          <Campo etiqueta="Motivo / Actividad a realizar" valor={datos.motivo} maxLength={MAX_MOTIVO}
+            cambiar={(motivo) => setDatos((prev) => ({ ...prev, motivo }))} />
         </div>
         </div>
 
         <Titulo>5. DETALLE DE OBJETOS A INGRESAR / EGRESAR</Titulo>
-        <p className="psa-instruccion">Si el objeto detallado es de grandes dimensiones, tildar “Ctrl. alt.” y consignar en observaciones: <b>CONTROL ALTERNATIVO.</b></p>
+        <p className="psa-instruccion">Si el objeto es de grandes dimensiones, tildá "Ctrl. alt." para que Observaciones muestre <b>{CONTROL_ALTERNATIVO}</b>.</p>
         <table className="psa-tabla psa-planilla psa-objetos">
           <Columnas anchos={[450, 2400, 1200, 1757, 851, 850, 2835]} />
           <thead>
@@ -432,18 +474,28 @@ export default function NotaPSA() {
           </thead>
           <tbody>
             {objetos.map((objeto, indice) => (
-              <tr key={indice}>
-                <th scope="row">{String(indice + 1).padStart(2, '0')}</th>
+              <tr key={objeto.id}>
+                <th scope="row">
+                  {String(indice + 1).padStart(2, '0')}
+                  {objeto.id >= FILAS && (
+                    <button type="button" className="psa-quitar-objeto psa-no-print"
+                      aria-label={`Eliminar línea de objeto ${indice + 1}`}
+                      title={`Eliminar línea de objeto ${indice + 1}`}
+                      onClick={() => setObjetos((prev) => prev.filter(({ id }) => id !== objeto.id))}>×</button>
+                  )}
+                </th>
                 {CAMPOS_OBJETO.map(([nombre, etiqueta]) => (
                   <td key={nombre}>
                     {nombre === 'controlAlternativo' ? (
                       <Opcion marcado={!!objeto.controlAlternativo}
                         etiqueta={`Objeto ${indice + 1} — Control alternativo`}
-                        cambiar={(event) => cambiarObjeto(indice, nombre, event.target.checked)} />
+                        cambiar={(event) => cambiarObjeto(objeto.id, nombre, event.target.checked)} />
+                    ) : nombre === 'observaciones' ? (
+                      objeto.controlAlternativo ? CONTROL_ALTERNATIVO : ''
                     ) : (
                         <Campo etiqueta={`Objeto ${indice + 1} — ${etiqueta}`}
                           valor={objeto[nombre]} tipo={nombre === 'cantidad' ? 'number' : 'text'}
-                          cambiar={(valor) => cambiarObjeto(indice, nombre, valor)} />
+                          cambiar={(valor) => cambiarObjeto(objeto.id, nombre, valor)} />
                     )}
                   </td>
                 ))}
@@ -454,9 +506,16 @@ export default function NotaPSA() {
             <tr><th colSpan={4} scope="row">TOTAL DE OBJETOS DECLARADOS (suma de Cant.)</th><td>{total || ''}</td><td colSpan={2} /></tr>
           </tfoot>
         </table>
-          <button className="psa-agregar-fila psa-no-print" type="button" onClick={() => setObjetos((prev) => [...prev, {}])}>
+          <button className="psa-agregar-fila psa-no-print" type="button" onClick={() => {
+            const id = siguienteObjeto.current++;
+            setObjetos((prev) => [...prev, { id }]);
+          }}>
             Agregar línea de objeto
           </button>
+        <div className="psa-acciones-tecnicos psa-no-print">
+          <button type="button" onClick={() => setModal('seleccion')}>+ Agregar técnicos</button>
+          <span>También podés completar los datos directamente en la nómina del punto 7.</span>
+        </div>
         <Titulo>6. DESIGNACIÓN DE RESPONSABLES DE LOS OBJETOS (Titular y Suplente)</Titulo>
         <table className="psa-tabla psa-planilla psa-responsables">
           <Columnas anchos={[1000, 2400, 1250, 1100, 1100, 1300, 2193]} />
@@ -465,23 +524,27 @@ export default function NotaPSA() {
           </thead>
           <tbody>
             {ROLES_RESPONSABLES.map((rol) => {
-              const persona = nomina.find(({ id }) => String(id) === responsables[rol]);
+              const indice = responsables[rol] ?? '';
+              const persona = nomina[indice];
               const otro = ROLES_RESPONSABLES.find((opcion) => opcion !== rol);
               return (
                 <tr key={rol}>
                   <th scope="row">{rol}</th>
                   <td>
                     <select className="psa-campo psa-no-print" aria-label={`Responsable ${rol.toLowerCase()}`}
-                      value={persona ? String(persona.id) : ''}
-                      onChange={(event) => setResponsables((prev) => ({ ...prev, [rol]: event.target.value }))}>
+                      value={persona ? indice : ''}
+                      onChange={(event) => {
+                        const fila = event.target.value;
+                        setPersonal((prev) => ({ ...prev, responsables: { ...prev.responsables, [rol]: fila } }));
+                      }}>
                       <option value="">Seleccionar</option>
-                      {nomina.filter(({ id, nombre }) => nombre.trim() || String(id) === responsables[rol]).map(({ id, nombre }) => (
-                        <option key={id} value={id} disabled={String(id) === responsables[otro]}>{nombre || 'Sin nombre'}</option>
+                      {nomina.map((entrada, fila) => (entrada?.nombre?.trim() || String(fila) === indice) && (
+                        <option key={fila} value={fila} disabled={String(fila) === responsables[otro]}>{entrada?.nombre || 'Sin nombre'}</option>
                       ))}
                     </select>
                     <span className="psa-solo-impresion psa-valor">{persona?.nombre}</span>
                   </td>
-                  {['dni', 'numeroPpa', 'vencimiento', 'telefono'].map((nombre) => <td key={nombre}>{personaCampo(persona, nombre, rol)}</td>)}
+                  {['dni', 'numeroPpa', 'vencimiento', 'telefono'].map((nombre) => <td key={nombre}>{persona && personaCampo(Number(indice), nombre, rol)}</td>)}
                   <td />
                 </tr>
               );
@@ -494,22 +557,21 @@ export default function NotaPSA() {
           <thead>
             <tr>
               <th scope="col">N°</th>
-              {['nombre', 'dni', 'empresa', 'cargo', 'numeroPpa', 'vencimiento'].map((nombre) => <th scope="col" key={nombre}>{CAMPOS_PERSONA[nombre]}</th>)}
+              {CAMPOS_NOMINA.map((nombre) => <th scope="col" key={nombre}>{CAMPOS_PERSONA[nombre]}</th>)}
             </tr>
           </thead>
           <tbody>
-            {filasNomina.map((persona, fila) => (
-              <tr key={persona ? `persona-${persona.id}` : `vacia-${fila}`}>
+            {filasNomina.map((_, fila) => (
+              <tr key={fila} className={fila === nomina.length ? 'psa-no-print' : undefined}>
                 <th scope="row">{String(fila + 1).padStart(2, '0')}</th>
-                {['nombre', 'dni', 'empresa', 'cargo', 'numeroPpa', 'vencimiento'].map((nombre) => (
-                  <td key={nombre}>{personaCampo(persona, nombre, `Técnico ${fila + 1}`)}</td>
+                {CAMPOS_NOMINA.map((nombre) => (
+                  <td key={nombre}>{personaCampo(fila, nombre, `Técnico ${fila + 1}`)}</td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
 
-        <button className="psa-agregar-fila psa-no-print" type="button" onClick={agregarPersona}>Agregar línea de personal</button>
         <section className="psa-declaracion-final">
         <Titulo>8. DECLARACIÓN JURADA Y COMPROMISO DE CUMPLIMIENTO</Titulo>
         <div className="psa-declaracion">

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { User, Lock, Eye, EyeOff, Plane, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, CircleAlert, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
+import '../css/Login.css';
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 /**
@@ -101,100 +102,92 @@ export default function Login({ handleAuthSuccess }) {
         setIsPasswordVisible(prev => !prev);
     };
 
-    const darkBg = 'bg-[#2c3e50] text-[#ecf0f1] font-sans';
-    const cardBg = 'bg-[#2c3e50]/90 border border-[#34495e] rounded-xl shadow-2xl';
-    const inputStyle = 'w-full px-4 py-2 bg-[#34495e] border border-[#4a647d] text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out';
-    const inputGroupStyle = 'inline-flex items-center px-3 bg-[#34495e] border border-[#4a647d] text-[#95a5a6] transition duration-150 ease-in-out';
-    const primaryBtn = 'w-full py-3 bg-[#3498db] hover:bg-[#2980b9] border-[#3498db] hover:border-[#2980b9] text-white font-semibold rounded-lg transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg';
-
     return (
-        <div className={`min-h-screen flex items-center justify-center ${darkBg}`}>
-            {/* Tarjeta de Login */}
-            <div className={`max-w-md w-full p-8 text-center mx-4 sm:mx-auto ${cardBg}`}>
-                
-                {/* Ícono y Título */}
-                {/*<Plane className="mx-auto h-12 w-12 text-[#3498db]" />*/}
-                <img
-                src="../../aerotech.png"
-                alt="Logo"
-                className="object-contain mx-auto block h-48 w-auto"
-              />
-                <p className="text-gray-400 mb-6">Gestión técnica</p>
+        <main className="aerotech-login">
+            <div className="aerotech-login__card">
+                <div className="aerotech-login__brand">
+                    <div className="aerotech-login__brand-content">
+                        <img src="/aerotech.png" alt="Aerotech" width="2752" height="1536" />
+                        <p>Gestión técnica</p>
+                    </div>
+                </div>
 
-                <form onSubmit={handleSubmit} noValidate>
-                    {/* Mensaje de Error */}
-                    {error && (
-                        <div className="mb-4 p-3 bg-red-900/50 text-red-300 border border-red-700 rounded-lg text-left text-sm" role="alert">
-                            {error}
+                <section className="aerotech-login__panel" aria-labelledby="login-title">
+                    <header>
+                        <h1 id="login-title">Iniciar sesión</h1>
+                        <p>Ingresá con tu legajo y contraseña.</p>
+                    </header>
+
+                    <form onSubmit={handleSubmit} noValidate aria-busy={isLoading}>
+                        {error && (
+                            <div className="aerotech-login__error" role="alert">
+                                <CircleAlert size={18} aria-hidden="true" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+
+                        <div className="aerotech-login__field">
+                            <label htmlFor="legajo">Legajo</label>
+                            <div className="aerotech-login__input">
+                                <User size={19} aria-hidden="true" />
+                                <input
+                                    type="text"
+                                    id="legajo"
+                                    name="legajo"
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    value={legajo}
+                                    onChange={(event) => setLegajo(event.target.value)}
+                                    required
+                                    disabled={isLoading}
+                                />
+                            </div>
                         </div>
-                    )}
-                    
-                    {/* Campo Usuario (Legajo) */}
-                    <div className="mb-4">
-                        <label htmlFor="legajo" className="sr-only">Usuario</label>
-                        <div className="flex shadow-sm rounded-lg">
-                            <span className={`${inputGroupStyle} rounded-l-lg`}>
-                                <User className="w-5 h-5" />
-                            </span>
-                            <input
-                                type="text"
-                                id="legajo"
-                                placeholder="Ingresa tu usuario"
-                                value={legajo}
-                                onChange={(e) => setLegajo(e.target.value)}
-                                className={`${inputStyle} rounded-r-lg`}
-                                required
-                                disabled={isLoading}
-                            />
+
+                        <div className="aerotech-login__field">
+                            <label htmlFor="contrasena">Contraseña</label>
+                            <div className="aerotech-login__input">
+                                <Lock size={19} aria-hidden="true" />
+                                <input
+                                    type={isPasswordVisible ? 'text' : 'password'}
+                                    id="contrasena"
+                                    name="contrasena"
+                                    autoComplete="current-password"
+                                    value={contrasena}
+                                    onChange={(event) => setContrasena(event.target.value)}
+                                    required
+                                    disabled={isLoading}
+                                />
+                                <button
+                                    type="button"
+                                    className="aerotech-login__toggle"
+                                    onClick={togglePasswordVisibility}
+                                    disabled={isLoading}
+                                    aria-label={isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                    aria-controls="contrasena"
+                                >
+                                    {isPasswordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                    
-                    {/* Campo Contraseña */}
-                    <div className="mb-4">
-                        <label htmlFor="contrasena" className="sr-only">Contraseña</label>
-                        <div className="flex shadow-sm rounded-lg">
-                            <span className={inputGroupStyle}>
-                                <Lock className="w-5 h-5" />
-                            </span>
-                            <input
-                                type={isPasswordVisible ? 'text' : 'password'}
-                                id="contrasena"
-                                placeholder="Ingresa tu contraseña"
-                                value={contrasena}
-                                onChange={(e) => setContrasena(e.target.value)}
-                                className={inputStyle}
-                                required
-                                disabled={isLoading}
-                            />
-                            <button 
-                                className={`${inputGroupStyle} border-l-0 rounded-r-lg hover:text-white`} 
-                                type="button" 
-                                onClick={togglePasswordVisibility}
-                                disabled={isLoading}
-                                aria-label={isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                            >
-                                {isPasswordVisible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                            </button>
-                        </div>
-                    </div>
-                    
-                    {/* Botón de Ingresar */}
-                    <div className="mt-6">
-                        <button 
-                            type="submit" 
-                            className={primaryBtn}
-                            disabled={isLoading}
-                        >
+
+                        <button type="submit" className="aerotech-login__submit" disabled={isLoading}>
                             {isLoading ? (
-                                <span className="flex items-center justify-center">
-                                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                                    INGRESANDO...
-                                </span>
-                            ) : 'INGRESAR'}
+                                <>
+                                    <Loader2 size={19} className="aerotech-login__spinner" aria-hidden="true" />
+                                    Ingresando…
+                                </>
+                            ) : (
+                                <>
+                                    Ingresar
+                                    <ArrowRight size={19} aria-hidden="true" />
+                                </>
+                            )}
                         </button>
-                    </div>
-                </form>
+                    </form>
+                </section>
             </div>
-        </div>
+        </main>
     );
 }

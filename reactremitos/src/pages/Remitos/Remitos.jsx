@@ -1,3 +1,4 @@
+import CabeceraPagina from '../../components/CabeceraPagina';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, FileText, Pencil, Plus, Search } from "lucide-react";
@@ -26,7 +27,7 @@ function Acciones({ remito, base, puedeEditar }) {
         <Link
           to={base + "/editarremito/" + remito.id}
           aria-label={"Editar remito " + remito.numero}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-sky-700"
+          className="at-accion at-accion--azul"
         >
           <Pencil size={15} aria-hidden="true" /> Editar
         </Link>
@@ -90,25 +91,19 @@ export default function Remitos({ hangares = false }) {
 
   return (
     <section aria-labelledby="titulo-remitos" className="mx-auto max-w-6xl">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="hidden h-12 w-12 shrink-0 place-items-center rounded-xl bg-sky-100 text-sky-800 sm:grid">
-            <FileText size={23} aria-hidden="true" />
-          </span>
-          <h1 id="titulo-remitos" className="text-3xl font-semibold tracking-tight text-slate-900">{titulo}</h1>
-        </div>
+      <CabeceraPagina id="titulo-remitos" titulo={titulo} icono={FileText}>
         {puedeCrear && (
           <Link
             to={base + "/crearremito"}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-900 focus-visible:outline-sky-700"
+            className="at-accion"
           >
             <Plus size={18} aria-hidden="true" /> Nuevo remito
           </Link>
         )}
-      </header>
+      </CabeceraPagina>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div role="search" aria-label="Filtrar remitos" className="space-y-2 border-b border-slate-200 p-4 sm:p-5">
+      <div className="at-superficie overflow-hidden">
+        <div role="search" aria-label="Filtrar remitos" className="at-filtros space-y-2 border-b border-slate-200 p-4 sm:p-5">
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex w-full min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700 lg:w-auto lg:min-w-56 lg:flex-1">
               Buscar remitos

@@ -1,3 +1,4 @@
+import CabeceraPagina from '../components/CabeceraPagina';
 import React, { useState, useEffect } from 'react';
 import { User, Lock, Eye, EyeOff, CheckCircle, AlertCircle, Key } from 'lucide-react';
 import { getToken, apiPut } from '../utils/api';
@@ -121,22 +122,16 @@ const Perfil = () => {
 };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 md:p-8">
+    <div className="at-formulario mx-auto max-w-4xl">
       <style>{`
         .font-inter { font-family: 'Inter', sans-serif; }
       `}</style>
 
       {/* Header */}
-      <div className="mb-8">
-        <h2 className="text-3xl font-bold text-gray-800 flex items-center gap-3 mb-2">
-          <User className="w-8 h-8 text-blue-600" />
-          Perfil de Usuario
-        </h2>
-        <p className="text-gray-600">Administra tu información personal y contraseña</p>
-      </div>
+      <CabeceraPagina titulo="Perfil de usuario" icono={User} />
 
       {/* Información del Usuario */}
-      <div className="bg-white rounded-xl shadow-lg p-6 md:p-8 mb-6 border border-gray-100">
+      <div className="at-superficie mb-6 p-4 sm:p-8">
         <h3 className="text-xl font-semibold text-gray-800 mb-4 flex items-center gap-2">
           <User className="w-5 h-5 text-blue-600" />
           Información Personal
@@ -286,7 +281,7 @@ const Perfil = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full md:w-auto px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2"
+              className="at-accion at-accion--principal w-full md:w-auto"
             >
               {loading ? (
                 <>

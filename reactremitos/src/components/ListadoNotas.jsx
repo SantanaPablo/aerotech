@@ -1,3 +1,4 @@
+import CabeceraPagina from './CabeceraPagina';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -41,7 +42,7 @@ function AccionesNota({ nota, enlace, puedeAprobar, aprobando, aprobar }) {
           aria-label={"Aprobar nota " + nota.id}
           disabled={aprobando !== null}
           onClick={() => aprobar(nota)}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+          className="at-accion at-accion--verde"
         >
           <Check size={16} aria-hidden="true" /> {aprobando === claveNota(nota) ? "Aprobando…" : "Aprobar"}
         </button>
@@ -57,7 +58,7 @@ async function cargarNotas(prefijo, tipo) {
   return grupos.flat().filter((nota) => estaAprobada(nota) === false);
 }
 
-export default function ListadoNotas({ tipo, usuario, hangares }) {
+export default function ListadoNotas({ tipo, hangares }) {
   const pendientes = !tipo;
   const esEntrada = tipo === "Entrada";
   const seccion = esEntrada ? "Entradas" : "Salidas";
@@ -160,32 +161,26 @@ export default function ListadoNotas({ tipo, usuario, hangares }) {
 
   return (
     <section aria-labelledby="titulo-notas" className="mx-auto max-w-6xl">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className={"hidden h-12 w-12 shrink-0 place-items-center rounded-xl sm:grid " + (pendientes ? "bg-amber-100 text-amber-900" : (esEntrada ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800"))}>
-            <IconoTitulo size={23} aria-hidden="true" />
-          </span>
-          <h1 id="titulo-notas" className="text-3xl font-semibold tracking-tight text-slate-900">{titulo}</h1>
-        </div>
+      <CabeceraPagina id="titulo-notas" titulo={titulo} icono={IconoTitulo}>
         {pendientes && (
           <button
             type="button"
             disabled={aprobando !== null}
             onClick={() => setIntento((anterior) => anterior + 1)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            className="at-accion at-accion--secundaria"
           >
             <RefreshCw size={17} aria-hidden="true" /> Actualizar
           </button>
         )}
         {puedeCrear && (
-          <Link to={ruta + "/crearnota" + tipo.toLowerCase()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-900">
+          <Link to={ruta + "/crearnota" + tipo.toLowerCase()} className="at-accion">
             <Plus size={18} aria-hidden="true" /> Nueva nota de {tipo.toLowerCase()}
           </Link>
         )}
-      </header>
+      </CabeceraPagina>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div role="search" aria-label="Filtrar notas" className="border-b border-slate-200 p-4 sm:p-5">
+      <div className="at-superficie overflow-hidden">
+        <div role="search" aria-label="Filtrar notas" className="at-filtros border-b border-slate-200 p-4 sm:p-5">
           <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_repeat(3,minmax(8rem,auto))]">
             <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
               Buscar notas

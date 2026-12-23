@@ -102,21 +102,21 @@ const GenerarEtiquetas = ({ hangares = false }) => {
       <div className="bg-gray-100 min-h-screen p-6 font-sans">
         
         {/* BARRA DE HERRAMIENTAS */}
-        <div className="no-print max-w-5xl mx-auto mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex flex-wrap justify-between items-center gap-4">
+        <div className="at-barra-documento no-print mx-auto mb-6 max-w-5xl">
           <div className="flex items-center gap-4">
             <Link
               to={`${prefijo}/remitos/verremito/${id}`}
-              className="text-gray-500 hover:text-gray-800 font-medium transition-colors"
+              className="at-accion at-accion--secundaria"
             >
               &larr; Volver
             </Link>
             <div>
-              <h1 className="text-xl font-bold text-gray-800">{hangares ? "Generar Etiquetas Hangares" : "Generar Etiquetas"}</h1>
-              <p className="text-xs text-gray-500">Remito #{remito.numero}</p>
+              <h1 className="text-xl font-bold text-white">{hangares ? "Generar Etiquetas Hangares" : "Generar Etiquetas"}</h1>
+              <p className="text-xs text-sky-100">Remito #{remito.numero}</p>
             </div>
           </div>
 
-          <div className="flex gap-3 items-center">
+          <div className="flex flex-wrap gap-3 items-center">
             <div className="flex bg-gray-100 rounded-lg p-1 border border-gray-200">
               <button
                 onClick={() => setModoA4(false)}
@@ -137,7 +137,7 @@ const GenerarEtiquetas = ({ hangares = false }) => {
             </div>
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-2 bg-gray-900 hover:bg-black text-white px-5 py-2 rounded-lg shadow-md transition font-bold text-sm tracking-wide"
+              className="at-accion"
             >
               <Printer size={16} /> IMPRIMIR
             </button>

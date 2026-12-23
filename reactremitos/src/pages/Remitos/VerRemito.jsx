@@ -33,26 +33,26 @@ const VerRemito = ({ hangares = false }) => {
   return (
     <>
       <div className="print-content bg-white p-6">
-        <div className="no-print flex gap-3 mb-4">
+        <div className="at-barra-documento no-print mb-4">
           <button
             onClick={() => window.print()}
-            className="flex items-center gap-2 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg shadow-md transition"
+            className="at-accion"
           >
             <Printer size={18} /> Imprimir
           </button>
 
           {hasRol("Admin") && (<Link
             to={`${prefijo}/remitos/editarremito/${remito.id}`}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md transition"
+            className="at-accion at-accion--azul"
           >
             <Pencil size={18} /> Editar
           </Link>)}
           {hasRol("Admin") && (<Link
-    to={`${prefijo}/remitos/etiquetas/${remito.id}`}
-    className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-md transition font-medium"
-  >
-    Generar Etiquetas
-  </Link>)}
+            to={`${prefijo}/remitos/etiquetas/${remito.id}`}
+            className="at-accion at-accion--verde"
+          >
+            Generar etiquetas
+          </Link>)}
         </div>
 
         {/* CONTENEDOR DE ENCABEZADO Y DATOS */}

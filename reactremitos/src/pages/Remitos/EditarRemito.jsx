@@ -1,3 +1,4 @@
+import CabeceraPagina from '../../components/CabeceraPagina';
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -229,7 +230,7 @@ const EditarRemito = ({ id, hangares }) => {
   }
 
   return (
-    <div className="p-6 sm:p-10 bg-gray-50 min-h-screen font-inter">
+    <div className="font-inter mx-auto max-w-7xl">
       <style>{`
         .font-inter { font-family: 'Inter', sans-serif; }
         input[type="number"]::-webkit-inner-spin-button,
@@ -239,10 +240,8 @@ const EditarRemito = ({ id, hangares }) => {
         }
       `}</style>
 
-      <div className="bg-white shadow-xl rounded-xl p-8 border border-gray-100 max-w-7xl mx-auto">
-        <h2 className="text-3xl font-bold text-gray-800 flex items-center mb-6">
-          <FileText className="w-8 h-8 mr-3 text-blue-600" /> {hangares ? "Editar Remito Hangares" : "Editar Remito"} #{remito.numero}
-        </h2>
+      <CabeceraPagina titulo={hangares ? "Editar remito Hangares" : "Editar remito"} icono={FileText} descripcion={"Remito #" + remito.numero} />
+      <div className="at-superficie p-4 sm:p-8">
 
         {error && (
           <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded mb-4 flex items-start">
@@ -251,7 +250,7 @@ const EditarRemito = ({ id, hangares }) => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <div className="at-formulario grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
           <div>
             <label className="font-semibold flex items-center text-gray-700 mb-1">
               <FileText className="w-4 h-4 mr-2 text-blue-500" /> Número
@@ -400,7 +399,7 @@ const EditarRemito = ({ id, hangares }) => {
           <button
             onClick={handleSubmit}
             disabled={saving}
-            className="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 disabled:opacity-50 flex items-center justify-center mx-auto sm:mx-0"
+            className="at-accion at-accion--verde mx-auto sm:mx-0"
           >
             {saving ? (
               <Loader2 className="w-5 h-5 animate-spin mr-2" />

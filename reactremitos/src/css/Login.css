@@ -1,0 +1,262 @@
+.aerotech-login {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 48px);
+  background:
+    radial-gradient(ellipse at 12% 9%, #244668 0%, transparent 48%),
+    linear-gradient(160deg, #0b1428 0%, #132a48 62%, #103b4c 100%);
+  color: #142844;
+  font-family: inherit;
+}
+
+.aerotech-login__card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 990px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #c3e1f440;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 28px 80px #050c1ca1;
+}
+
+.aerotech-login__brand {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 36px;
+  background:
+    radial-gradient(ellipse at 34% 29%, #247c994d, transparent 64%),
+    linear-gradient(160deg, #0b1428 0%, #132a48 62%, #103b4c 100%);
+}
+
+.aerotech-login__brand::before,
+.aerotech-login__brand::after {
+  position: absolute;
+  z-index: -1;
+  inset: auto auto -70% -31%;
+  width: 148%;
+  aspect-ratio: 1;
+  border: 1px solid #90e8fb33;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.aerotech-login__brand::after {
+  inset: auto auto -44% -29%;
+  width: 148%;
+  border-color: #90e8fb20;
+  box-shadow: 0 0 0 22px #90e8fb0b, 0 0 0 52px #90e8fb09;
+}
+
+.aerotech-login__brand-content {
+  width: 100%;
+  max-width: 330px;
+  text-align: center;
+}
+
+.aerotech-login__brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.aerotech-login__brand p {
+  margin: 8px 0 0;
+  color: #cfdfed;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.035em;
+}
+
+.aerotech-login__panel {
+  padding: clamp(28px, 5.7vw, 68px);
+  background: linear-gradient(145deg, #fff 62%, #f2f8fc);
+}
+
+.aerotech-login__panel h1 {
+  margin: 0;
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.aerotech-login__panel header p {
+  margin: 12px 0 0;
+  color: #52627a;
+  font-size: 0.9375rem;
+}
+
+.aerotech-login__panel form {
+  display: grid;
+  gap: 20px;
+  margin-top: 30px;
+}
+
+.aerotech-login__field {
+  display: grid;
+  gap: 7px;
+}
+
+.aerotech-login__field label {
+  margin: 0;
+  color: #223750;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.aerotech-login__input {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding-inline-start: 14px;
+  border: 1px solid #a7b9cc;
+  border-radius: 10px;
+  background: #f8fbfe;
+  color: #486481;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.aerotech-login__input:focus-within {
+  border-color: #18749b;
+  box-shadow: 0 0 0 3px #197ba629;
+}
+
+.aerotech-login__input > svg,
+.aerotech-login__error > svg {
+  flex: none;
+}
+
+.aerotech-login__input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #142844;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.aerotech-login__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: 3px;
+  border-radius: 7px;
+  color: #385571;
+}
+
+.aerotech-login__toggle:hover:not(:disabled) {
+  background: #e4eef6;
+  color: #153451;
+}
+
+.aerotech-login__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #132a48, #115578);
+  box-shadow: 0 6px 16px #132a482e;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 650;
+  transition: box-shadow 150ms ease, filter 150ms ease;
+}
+
+.aerotech-login__submit:hover:not(:disabled) {
+  filter: brightness(1.16);
+  box-shadow: 0 8px 20px #132a484f;
+}
+
+.aerotech-login__submit:disabled,
+.aerotech-login__toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.aerotech-login__submit:focus-visible,
+.aerotech-login__toggle:focus-visible {
+  outline: 2px solid #167293;
+  outline-offset: 2px;
+}
+
+.aerotech-login__error {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid #f3b7b4;
+  border-radius: 10px;
+  background: #fff2f1;
+  color: #842520;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.aerotech-login__spinner {
+  animation: aerotech-login-spin 0.8s linear infinite;
+}
+
+@keyframes aerotech-login-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 660px) {
+  .aerotech-login__card {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 430px;
+    border-radius: 18px;
+  }
+
+  .aerotech-login__brand {
+    padding: 16px 20px 20px;
+  }
+
+  .aerotech-login__brand-content {
+    max-width: 155px;
+  }
+
+  .aerotech-login__brand p {
+    margin-top: 3px;
+    font-size: 0.8125rem;
+  }
+
+  .aerotech-login__panel {
+    padding: 25px clamp(18px, 6vw, 32px) 30px;
+  }
+
+  .aerotech-login__panel form {
+    gap: 17px;
+    margin-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aerotech-login__input,
+  .aerotech-login__submit {
+    transition: none;
+  }
+
+  .aerotech-login__spinner {
+    animation: none;
+  }
+}

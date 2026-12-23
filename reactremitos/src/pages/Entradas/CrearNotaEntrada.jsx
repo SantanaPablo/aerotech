@@ -1,6 +1,7 @@
+import CabeceraPagina from '../../components/CabeceraPagina';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Trash2, Save, AlertCircle, Scan } from 'lucide-react';
+import { Plus, Trash2, Save, AlertCircle, Scan, ArrowDownToLine } from 'lucide-react';
 import { apiGet, apiPost, getToken } from '../../utils/api';
 import ScannerModal from '../ScannerModal';
 import { avisoFormulario, mensajeErrorGuardado } from '../../utils/avisosFormulario';
@@ -193,7 +194,7 @@ const CrearNotaEntrada = ({ hangares = false }) => {
     }
   };
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 font-inter">
+    <div className="at-formulario mx-auto max-w-6xl">
       <style>{`
         .font-inter { font-family: 'Inter', sans-serif; }
         input[type="number"]::-webkit-inner-spin-button, 
@@ -211,9 +212,9 @@ const CrearNotaEntrada = ({ hangares = false }) => {
         />
       )}
 
-      <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-6 border-b pb-2">{hangares ? "Crear Nota de Entrada Hangares" : "Crear Nota de Entrada"}</h2>
+      <CabeceraPagina titulo={hangares ? "Crear Nota de Entrada Hangares" : "Crear Nota de Entrada"} icono={ArrowDownToLine} />
 
-      <div className="bg-white rounded-xl shadow-lg p-4 md:p-8 mb-6">
+      <div className="at-superficie mb-6 p-4 md:p-8">
         {errors.general && <div className="bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded mb-4 flex items-start"><AlertCircle className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" />{errors.general}</div>}
         {errors.autorizante && <div className="bg-yellow-50 border-l-4 border-yellow-500 text-yellow-700 px-4 py-3 rounded mb-4 flex items-start"><AlertCircle className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" />{errors.autorizante}</div>}
 
@@ -241,12 +242,12 @@ const CrearNotaEntrada = ({ hangares = false }) => {
           </h3>
 
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <button type="button" onClick={agregarItem} disabled={items.length >= 30} className="flex items-center space-x-2 px-5 py-2 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 disabled:bg-gray-400 transition-colors transform hover:scale-[1.01]">
+            <button type="button" onClick={agregarItem} disabled={items.length >= 30} className="at-accion at-accion--suave">
               <Plus className="w-5 h-5" />
               <span className="font-semibold">Agregar Ítem ({items.length}/30)</span>
             </button>
 
-            <button type="button" onClick={guardarNota} disabled={loading} className="flex items-center space-x-2 px-6 py-2 bg-green-600 text-white rounded-lg shadow-xl hover:bg-green-700 disabled:bg-gray-400 transition-colors transform hover:scale-[1.01]">
+            <button type="button" onClick={guardarNota} disabled={loading} className="at-accion at-accion--verde">
               <Save className="w-5 h-5" />
               <span className="font-semibold">{loading ? 'Guardando...' : 'Guardar Nota'}</span>
             </button>

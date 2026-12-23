@@ -20,7 +20,7 @@ const fetchNotaById = async (id, prefijo) => {
   }
 };
 
-const VerNotaEntrada = ({ usuario, hangares = false }) => {
+const VerNotaEntrada = ({ hangares = false }) => {
   const prefijo = hangares ? "/hangares" : "";
     const { id } = useParams();
     const notaId = id;
@@ -116,10 +116,10 @@ const VerNotaEntrada = ({ usuario, hangares = false }) => {
 
     return (
         <div className="print-content2 p-6 sm:p-10 bg-white rounded-xl border border-gray-100 relative">
-            <div className="no-print flex items-center gap-4 mb-8 flex-wrap">
+            <div className="at-barra-documento no-print mb-5">
                 {/* Botón de Imprimir */}
                 <button
-                    className="flex items-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-[1.02] active:scale-100"
+                    className="at-accion"
                     onClick={handlePrint}
                 >
                     <Printer className="w-5 h-5 mr-3" /> Imprimir Nota de Entrada
@@ -130,7 +130,7 @@ const VerNotaEntrada = ({ usuario, hangares = false }) => {
                     <button
                         onClick={handleAprobar}
                         disabled={aprobando}
-                        className="flex items-center bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-[1.02] active:scale-100"
+                        className="at-accion at-accion--verde"
                     >
                         <CheckCircle2 className="w-5 h-5 mr-2" />
                         {aprobando ? 'Aprobando...' : 'Aprobar Nota'}

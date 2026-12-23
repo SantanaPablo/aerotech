@@ -31,14 +31,17 @@ const ScannerModal = ({ onScan, onClose }) => {
     return () => {
       try {
         scanner.clear();
-      } catch (error) {}
+      } catch {
+        // El lector puede estar detenido al desmontar.
+      }
     };
   }, [onScan]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black bg-opacity-90 backdrop-blur-sm">
-      <div className="flex justify-end p-4">
-        <button onClick={onClose} className="text-white hover:text-red-400 text-4xl font-bold p-2 transition-colors">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-auto bg-slate-950/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="titulo-escaner">
+      <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-4 p-4 text-white">
+        <h2 id="titulo-escaner" className="text-xl font-semibold">Escanear código</h2>
+        <button type="button" onClick={onClose} aria-label="Cerrar escáner" className="at-accion at-accion--secundaria">
           &times;
         </button>
       </div>

@@ -1,3 +1,4 @@
+import './css/Aerotech.css';
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 
@@ -76,7 +77,10 @@ const MainLayout = ({ children, handleLogout, usuario }) => {
   }, [menuOpen]);
 
   const menuFiltrado = menuItems.filter(item => hasRol(...item.roles));
-  const isFullWidthRoute = ['/monitor-impresoras', '/notaPSA', '/DariOs', '/monitor-switches'].some(path => location.pathname.startsWith(path));
+  const usaFondoMonitor = ['/monitor-impresoras', '/DariOs', '/monitor-switches'].some(
+    (ruta) => location.pathname.toLowerCase().startsWith(ruta.toLowerCase()),
+  );
+  const isFullWidthRoute = usaFondoMonitor || location.pathname.toLowerCase().startsWith('/notapsa');
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-100 print-layout-reset">
@@ -93,7 +97,7 @@ const MainLayout = ({ children, handleLogout, usuario }) => {
           </button>
         </header>
 
-        <main className={`flex-1 overflow-y-auto bg-slate-50 ${isFullWidthRoute ? 'p-0' : 'p-4 xl:p-8'} print-main-reset`}>
+        <main className={`flex-1 overflow-y-auto ${usaFondoMonitor ? 'bg-slate-50' : 'at-area'} ${isFullWidthRoute ? 'p-0' : 'p-4 xl:p-8'} print-main-reset`}>
           <div className={`mx-auto ${isFullWidthRoute ? 'h-full w-full max-w-none' : 'max-w-8xl'}`}>
             {seccionActiva && (
               <nav aria-label="Ubicación en Hangares" className="no-print mb-4 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-600">

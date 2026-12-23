@@ -1,3 +1,4 @@
+import CabeceraPagina from '../components/CabeceraPagina';
 import { Link } from "react-router-dom";
 import {
   ArrowDownToLine, ArrowRight, ArrowUpFromLine, ClipboardCheck, FileText,
@@ -55,14 +56,11 @@ export default function Home() {
 
   return (
     <section aria-labelledby="titulo-inicio" className="mx-auto max-w-6xl space-y-8">
-      <header className="relative isolate overflow-hidden rounded-3xl bg-[linear-gradient(115deg,#0d1d36,#174367,#13616c)] px-6 py-8 text-white shadow-sm sm:px-9 sm:py-10">
-        <div aria-hidden="true" className="absolute -right-6 -top-20 -z-10 h-64 w-64 rounded-full border-[32px] border-white/10" />
-        <h1 id="titulo-inicio" className="text-3xl font-semibold tracking-tight sm:text-4xl">Menú principal</h1>
-      </header>
+      <CabeceraPagina id="titulo-inicio" titulo="Menú principal" />
 
       {operacionesVisibles.length > 0 && (
         <section aria-labelledby="inicio-operaciones">
-          <h2 id="inicio-operaciones" className="mb-3 text-lg font-semibold text-slate-900">Operaciones</h2>
+          <h2 id="inicio-operaciones" className="mb-4 text-xl font-semibold tracking-tight text-slate-900">Operaciones</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {operacionesVisibles.map((item) => <Tarjeta key={item.ruta} {...item} />)}
           </div>
@@ -70,7 +68,7 @@ export default function Home() {
       )}
 
       <section aria-labelledby="inicio-herramientas">
-        <h2 id="inicio-herramientas" className="mb-3 text-lg font-semibold text-slate-900">Herramientas</h2>
+        <h2 id="inicio-herramientas" className="mb-4 text-xl font-semibold tracking-tight text-slate-900">Herramientas</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {herramientas.filter(({ roles }) => hasRol(...roles)).map((item) => <Tarjeta key={item.ruta} {...item} />)}
         </div>
