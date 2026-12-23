@@ -178,12 +178,7 @@ export default function NotaPSA() {
     rol: 'Responsable de Tarea',
     sector: 'Sector Estéril',
   });
-  const [opciones, setOpciones] = useState({
-    'Ingreso — Emb. Nacional': true, 'Ingreso — Emb. Internacional': true,
-    'Egreso — Arribo Nacional': true, 'Egreso — Arribo Internacional': true,
-    'Ingreso — ECO': true, 'Ingreso — Check Point': true,
-    'Egreso — ECO': true, 'Egreso — Check Point': true,
-  });
+  const [opciones, setOpciones] = useState({});
   const [objetos, setObjetos] = useState(() => Array.from({ length: FILAS }, (_, id) => ({ id })));
   const siguienteObjeto = useRef(FILAS);
   const [{ filas: nomina, responsables }, setPersonal] = useState(() => ({
