@@ -2,7 +2,7 @@ import './css/Aerotech.css';
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 
-import { getToken, hasRol, isTokenExpired } from './utils/api.js'; 
+import { getToken, hasRol, isTokenExpired, puedeGuardarRemito } from './utils/api.js';
 
 import Login from './pages/Login';
 import Home from './pages/Home';
@@ -183,8 +183,8 @@ export default function App() {
 
                 <Route path="/remitos" element={hasRol('Admin', 'Tecnico', 'Hangares') ? <Remitos token={token} /> : <Navigate to="/" replace />} />
                 <Route path="/remitos/verremito/:id" element={hasRol('Admin', 'Tecnico', 'Hangares') ? <VerRemito /> : <Navigate to="/" replace />} />
-                <Route path="/remitos/crearremito" element={hasRol('Admin') ? <CrearRemito token={token} /> : <Navigate to="/" replace />} />
-                <Route path="/remitos/editarremito/:id" element={hasRol('Admin') ? <EditarRemito token={token} /> : <Navigate to="/" replace />} />
+                <Route path="/remitos/crearremito" element={puedeGuardarRemito() ? <CrearRemito token={token} /> : <Navigate to="/" replace />} />
+                <Route path="/remitos/editarremito/:id" element={puedeGuardarRemito() ? <EditarRemito token={token} /> : <Navigate to="/" replace />} />
                 <Route path="/remitos/etiquetas/:id" element={hasRol('Admin') ? <GenerarEtiquetas /> : <Navigate to="/" replace />} />
 
                 <Route path="/hangares" element={hasRol('Admin', 'Tecnico', 'Hangares') ? <Hangares /> : <Navigate to="/" replace />} />
@@ -197,8 +197,8 @@ export default function App() {
                 <Route path="/hangares/pendientes" element={hasRol('Admin', 'Tecnico', 'Hangares') ? <AprobacionesPendientes hangares usuario={usuario} /> : <Navigate to="/" replace />} />
                 <Route path="/hangares/remitos" element={hasRol('Admin', 'Tecnico', 'Hangares') ? <Remitos hangares token={token} /> : <Navigate to="/" replace />} />
                 <Route path="/hangares/remitos/verremito/:id" element={hasRol('Admin', 'Tecnico', 'Hangares') ? <VerRemito hangares /> : <Navigate to="/" replace />} />
-                <Route path="/hangares/remitos/crearremito" element={hasRol('Admin', 'Hangares') ? <CrearRemito hangares token={token} /> : <Navigate to="/" replace />} />
-                <Route path="/hangares/remitos/editarremito/:id" element={hasRol('Admin') ? <EditarRemito hangares token={token} /> : <Navigate to="/" replace />} />
+                <Route path="/hangares/remitos/crearremito" element={puedeGuardarRemito(true) ? <CrearRemito hangares token={token} /> : <Navigate to="/" replace />} />
+                <Route path="/hangares/remitos/editarremito/:id" element={puedeGuardarRemito(true) ? <EditarRemito hangares token={token} /> : <Navigate to="/" replace />} />
                 <Route path="/hangares/remitos/etiquetas/:id" element={hasRol('Admin') ? <GenerarEtiquetas hangares /> : <Navigate to="/" replace />} />
 
                 <Route path="/dashboard" element={hasRol('Admin') ? <Dashboard token={token} /> : <Navigate to="/" replace />} />

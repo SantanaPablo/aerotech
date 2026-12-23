@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Printer, Pencil } from "lucide-react";
-import { apiGet, hasRol } from "../../utils/api";
+import { apiGet, hasRol, puedeGuardarRemito } from "../../utils/api";
 
 const VerRemito = ({ hangares = false }) => {
   const prefijo = hangares ? "/hangares" : "";
@@ -41,7 +41,7 @@ const VerRemito = ({ hangares = false }) => {
             <Printer size={18} /> Imprimir
           </button>
 
-          {hasRol("Admin") && (<Link
+          {puedeGuardarRemito(hangares) && (<Link
             to={`${prefijo}/remitos/editarremito/${remito.id}`}
             className="at-accion at-accion--azul"
           >

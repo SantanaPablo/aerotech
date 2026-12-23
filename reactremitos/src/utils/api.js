@@ -49,6 +49,9 @@ export const hasRol = (...roles) => {
 };
 // -----------
 
+export const puedeGuardarRemito = (hangares = false) =>
+  hangares ? hasRol("Admin", "Hangares") : hasRol("Admin");
+
 const getAuthHeaders = () => {
   const token = getToken();
   return {

@@ -2,7 +2,7 @@ import CabeceraPagina from '../../components/CabeceraPagina';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Eye, FileText, Pencil, Plus, Search } from "lucide-react";
-import { apiGet, hasRol } from "../../utils/api";
+import { apiGet, puedeGuardarRemito } from "../../utils/api";
 
 const POR_PAGINA = 10;
 const FILTROS_VACIOS = { texto: "", desde: "", hasta: "" };
@@ -40,8 +40,7 @@ export default function Remitos({ hangares = false }) {
   const base = hangares ? "/hangares/remitos" : "/remitos";
   const api = hangares ? "/api/hangares/Remitos" : "/api/Remitos";
   const titulo = hangares ? "Remitos Hangares" : "Remitos";
-  const puedeEditar = hasRol("Admin");
-  const puedeCrear = puedeEditar || (hangares && hasRol("Hangares"));
+  const puedeGuardar = puedeGuardarRemito(hangares);
   const [consulta, setConsulta] = useState(null);
   const [intento, setIntento] = useState(0);
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
@@ -92,7 +91,7 @@ export default function Remitos({ hangares = false }) {
   return (
     <section aria-labelledby="titulo-remitos" className="mx-auto max-w-6xl">
       <CabeceraPagina id="titulo-remitos" titulo={titulo} icono={FileText}>
-        {puedeCrear && (
+        {puedeGuardar && (
           <Link
             to={base + "/crearremito"}
             className="at-accion"
@@ -159,7 +158,7 @@ export default function Remitos({ hangares = false }) {
                       <span className="inline-flex items-center gap-1.5 text-sm text-slate-600"><CalendarDays size={15} aria-hidden="true" />{fechaVisible(remito.fecha)}</span>
                     </div>
                     <p className="break-words text-sm text-slate-700">{remito.destino || "—"}</p>
-                    <Acciones remito={remito} base={base} puedeEditar={puedeEditar} />
+                    <Acciones remito={remito} base={base} puedeEditar={puedeGuardar} />
                   </li>
                 ))}
               </ul>
@@ -179,7 +178,7 @@ export default function Remitos({ hangares = false }) {
                         <th scope="row" className="px-5 py-3 text-left font-semibold text-slate-900">{remito.numero}</th>
                         <td className="whitespace-nowrap px-5 py-3 tabular-nums text-slate-600">{fechaVisible(remito.fecha)}</td>
                         <td className="w-full break-words px-5 py-3 text-slate-700">{remito.destino || "—"}</td>
-                        <td className="w-px whitespace-nowrap px-5 py-3"><Acciones remito={remito} base={base} puedeEditar={puedeEditar} /></td>
+                        <td className="w-px whitespace-nowrap px-5 py-3"><Acciones remito={remito} base={base} puedeEditar={puedeGuardar} /></td>
                       </tr>
                     ))}
                   </tbody>
